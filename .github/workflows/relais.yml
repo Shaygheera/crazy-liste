@@ -1,0 +1,42 @@
+# Met à jour le relais Cloudflare (relay/) à chaque envoi sur main qui le modifie, après ses tests.
+# Secrets GitHub nécessaires (Settings › Secrets and variables › Actions) :
+#   CLOUDFLARE_API_TOKEN   jeton Cloudflare « Edit Cloudflare Workers »
+#   CLOUDFLARE_ACCOUNT_ID  identifiant du compte Cloudflare
+# Les clés TMDB et IGDB restent des secrets du Worker dans Cloudflare : ce déploiement ne les touche pas.
+name: Mettre à jour le relais
+
+on:
+  push:
+    branches: [main]
+    paths: ['relay/**', '.github/workflows/relais.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  relais:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tests du relais
+        run: node --test tests/relay.test.mjs
+      - name: Secrets Cloudflare présents ?
+        id: secrets
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$TOKEN" ] && [ -n "$ACCOUNT" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "::notice::Secrets CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID absents : relais non déployé."; fi
+      - name: Déploiement sur Cloudflare Workers
+        if: steps.secrets.outputs.ok == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: relay
+          command: deploy

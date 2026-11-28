@@ -727,7 +727,7 @@ body { font-size: 15px; letter-spacing: -.003em; }
 :root[data-universe="games"] .nav-video, :root[data-universe="games"] .bottom-video { display: none !important; }
 :root[data-universe="games"] .nav-games { display: grid !important; }
 @media (max-width: 899px) { :root[data-universe="games"] .bottom-games { display: flex !important; } }
-.universe { display: inline-flex; gap: 4px; padding: 4px; margin-left: auto; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); flex: none; }
+.universe { display: inline-flex; gap: 8px; padding: 4px; margin-left: auto; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); flex: none; }
 .universe a { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 12px; border-radius: var(--radius-sm); color: var(--text-2); text-decoration: none; font-weight: 600; font-size: .88rem; white-space: nowrap; }
 .universe a:hover { background: var(--surface-2); color: var(--text); }
 .universe a[aria-current="true"] { background: var(--text); color: var(--bg); }
@@ -741,7 +741,9 @@ body { font-size: 15px; letter-spacing: -.003em; }
 .g-facts-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: .88rem; }
 .g-facts-row .track-label { min-width: 110px; }
 .g-facts-row a { color: var(--text); }
-.chip-link { text-decoration: none; min-height: 32px; padding: 0 10px; }
+.chip-link { display: inline-flex; align-items: center; text-decoration: none; min-height: 40px; padding: 0 12px; }
+.where .detail-badges, .g-links { gap: 8px; }
+@media (pointer: coarse) { .chip-link { min-height: 44px; } }
 .chip-link:hover { border-color: var(--text-2); }
 .g-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 12px; }
 .g-fields .select, .g-fields .input { width: 100%; height: 40px; }

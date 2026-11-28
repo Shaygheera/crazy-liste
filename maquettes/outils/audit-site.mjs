@@ -24,8 +24,8 @@ async function audit(page, label, { minTarget }) {
       for (let e = el; e && e !== document.body; e = e.parentElement) { const c = getComputedStyle(e); if (c.overflow !== 'visible' || c.overflowX !== 'visible') { const q = e.getBoundingClientRect(); L = Math.max(L, q.left); T = Math.max(T, q.top); R = Math.min(R, q.right); B = Math.min(B, q.bottom); } }
       L = Math.max(L, 0); T = Math.max(T, 0); R = Math.min(R, innerWidth); B = Math.min(B, innerHeight);
       if (R - L < 2 || B - T < 2) return;
-      const top = document.elementFromPoint((L + R) / 2, (T + B) / 2);
-      if (top && !el.contains(top) && !top.contains(el)) return; // texte caché sous la barre de recherche fixe ou un menu
+      const hidden = (x, y) => { const top = document.elementFromPoint(x, y); return top && !el.contains(top) && !top.contains(el); };
+      if (hidden((L + R) / 2, T + 1) || hidden((L + R) / 2, B - 1) || hidden((L + R) / 2, (T + B) / 2)) return; // texte (même en partie) sous la barre fixe ou un menu
       let op = 1; for (let e = el; e; e = e.parentElement) op *= parseFloat(getComputedStyle(e).opacity);
       if (op < 0.05) return; // indication visible seulement au survol
       const cs = getComputedStyle(el);
@@ -35,8 +35,9 @@ async function audit(page, label, { minTarget }) {
     document.querySelectorAll('button, a[href], select, input:not([type="hidden"]), label.avail-toggle').forEach((el) => {
       if (!vis(el)) return;
       if (el.matches('.card-link, .skip-link') || el.closest('.detail-overview, .hint, p') || (el.tagName === 'INPUT' && el.closest('label'))) return; // lien couvrant la carte, liens dans une phrase (exception WCAG), case dans son libellé
-      const r0 = el.getBoundingClientRect(), top = document.elementFromPoint(r0.left + r0.width / 2, r0.top + r0.height / 2);
-      if (top && !el.contains(top) && !top.contains(el)) return; // caché sous la barre de recherche fixe
+      const r0 = el.getBoundingClientRect();
+      const covered = (x, y) => { const top = document.elementFromPoint(x, y); return top && !el.contains(top) && !top.contains(el); };
+      if (covered(r0.left + r0.width / 2, r0.top + 2) || covered(r0.left + r0.width / 2, r0.bottom - 2)) return; // caché (même en partie) sous la barre fixe
       const r = el.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
       targets.push({ t: (el.textContent.trim() || el.getAttribute('aria-label') || el.tagName).slice(0, 26), x: r.left, y: r.top, w: r.width, h: r.height, tag: el.tagName });
     });

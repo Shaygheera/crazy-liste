@@ -271,17 +271,17 @@ describe('Dans Chrome', () => {
 
   it('téléphone : « À venir » dans la barre du bas, sans débordement ; statistiques accessibles depuis Ma liste', T, async () => {
     const { page, errors, context } = await openApp(browser, { hash: '#library', viewport: { width: 360, height: 780 } });
-    await page.waitForSelector('.bottom-nav [data-nav="agenda"]');
+    await page.waitForSelector('.bottom-video [data-nav="agenda"]');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
-    assert.deepEqual(await page.$$eval('.bottom-nav a', (els) => els.map((a) => a.dataset.nav)), ['home', 'search', 'resume', 'agenda', 'library', 'sagas'], 'six onglets, comme avant');
+    assert.deepEqual(await page.$$eval('.bottom-video a', (els) => els.map((a) => a.dataset.nav)), ['home', 'search', 'resume', 'agenda', 'library', 'sagas'], 'six onglets, comme avant');
     await page.locator('.topbar [data-nav="settings"]').click(); // Réglages : icône de la barre du haut sur téléphone
     await page.waitForFunction(() => location.hash === '#settings');
     await page.waitForSelector('.topbar [data-nav="settings"][aria-current="page"]');
     await page.evaluate(() => { location.hash = '#library'; });
     await page.locator('.tabs [href="#stats"]').click();
     await page.waitForFunction(() => location.hash === '#stats');
-    await page.waitForSelector('.bottom-nav [data-nav="library"][aria-current="page"]'); // Statistiques : onglet de Ma liste
-    await page.locator('.bottom-nav [data-nav="agenda"]').click();
+    await page.waitForSelector('.bottom-video [data-nav="library"][aria-current="page"]'); // Statistiques : onglet de Ma liste
+    await page.locator('.bottom-video [data-nav="agenda"]').click();
     await page.waitForFunction(() => location.hash === '#agenda');
     await page.waitForSelector('.empty');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));

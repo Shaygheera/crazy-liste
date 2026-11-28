@@ -276,7 +276,7 @@ describe('Affichage', () => {
   it('mobile (375 × 812) et tablette : barre de navigation basse, aucun débordement horizontal', T, async () => {
     const { page, errors, context } = await openApp(browser, { viewport: { width: 375, height: 812 } });
     await page.waitForSelector('#rail-trending .card');
-    assert.ok(await page.locator('.bottom-nav').isVisible());
+    assert.ok(await page.locator('.bottom-video').isVisible());
     assert.equal(await page.locator('.sidebar nav.nav-video').isVisible(), false, 'menu de gauche remplacé par la barre du bas');
     assert.ok(await page.locator('#stats-panel').isVisible(), 'statistiques et Reprendre sous le contenu');
     assert.ok(await noOverflow(page), 'accueil');
@@ -287,10 +287,10 @@ describe('Affichage', () => {
     await page.locator('.ep-menu [data-action="episode-status"][data-season="1"][data-episode="1"][data-status="seen"]').click();
     assert.ok(await noOverflow(page), 'fiche série');
     await shot(page, 'mobile-fiche');
-    await page.locator('.bottom-nav [data-nav="library"]').click();
+    await page.locator('.bottom-video [data-nav="library"]').click();
     await h1Is(page, 'Bibliothèque');
     assert.ok(await noOverflow(page), 'bibliothèque');
-    assert.equal(await page.locator('.bottom-nav [aria-current="page"]').getAttribute('data-nav'), 'library');
+    assert.equal(await page.locator('.bottom-video [aria-current="page"]').getAttribute('data-nav'), 'library');
     await page.setViewportSize({ width: 820, height: 1180 });
     await go(page, '#detail/tv/201', 'Série Alpha');
     await page.waitForSelector('#season-1 .ep');

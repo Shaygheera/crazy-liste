@@ -26,6 +26,25 @@ Avec le relais, personne n'a de clé à fournir : il suffit de se connecter avec
 - Pour réserver le relais à certains comptes : `ALLOWED_EMAILS` dans `relay/wrangler.toml` (adresses séparées par des virgules), puis `npx wrangler deploy`.
 - Une clé personnelle collée dans Réglages reste prioritaire : elle est utilisée directement, sans le relais.
 
+## Version Jeux
+
+Un bouton en haut à droite bascule entre **Films & séries** et **Jeux**. Les deux univers ont le même design, le même menu (avec leurs propres pages) et la même synchronisation ; chaque univers a ses propres listes. Au lancement, le site rouvre le dernier univers utilisé.
+
+- **Données** : [IGDB](https://www.igdb.com) (Twitch), interrogé **par le relais** : IGDB refuse les appels directs depuis un navigateur. Le relais garde les codes Twitch, obtient et renouvelle seul le jeton d'accès (`POST /igdb/<partie>`, parties de lecture autorisées seulement, 4 requêtes par seconde au plus côté site). La version Jeux demande donc d'être connecté avec Google sur la version en ligne.
+- **Résumé en français** : description de la boutique **Steam** (par le relais, `GET /steam/appdetails`), sinon début de l'article **Wikipédia** en français (relié par le numéro IGDB dans Wikidata, propriété P5794), sinon texte anglais d'IGDB avec un bouton « Traduire en français » (traduction intégrée au navigateur, Chrome et Edge).
+- **Accueil** : sorties récentes, jeux les plus attendus, mieux notés de l'année, incontournables, pépites indépendantes.
+- **Recherche et découverte** : par titre ou sans titre, filtres plateforme, genre, années, note IGDB minimale, tri ; DLC et extensions sur demande. Filtres gardés dans l'adresse (`#jeux/recherche?platform=130&genre=12`).
+- **Fiche** : jaquette, illustrations et captures (visionneuse), vidéos, notes (globale, presse, joueurs), studios et éditeurs, thèmes, modes, vue, prise en charge du français, classification d'âge, durée de jeu estimée (histoire, avec les à-côtés, 100 %), sorties par plateforme, boutiques (Steam, GOG, Epic, PlayStation, Xbox, Nintendo…), extensions et DLC, remakes, autres jeux de la série, jeux similaires, liens.
+- **Suivi** : À jouer / En cours / Terminé / Abandonné, ma plateforme, mon temps de jeu (avec la part de l'histoire principale déjà faite), ma note sur 10, Favori et Watchlist.
+- **Mes jeux** : Bibliothèque, Favoris, Watchlist (filtres par statut, plateforme, ma plateforme, genre, années, note, tri), En cours, À venir (sorties des jeux de ta liste), Statistiques (terminés, abandonnés, heures, note moyenne, plateformes, genres, jeux terminés par mois).
+- **Adresses** : `#jeux`, `#jeux/recherche`, `#jeux/liste`, `#jeux/favoris`, `#jeux/watchlist`, `#jeux/en-cours`, `#jeux/a-venir`, `#jeux/stats`, `#detail/game/123`.
+
+### Mettre en place IGDB (une fois)
+
+1. Sur https://dev.twitch.tv/console (validation en deux étapes activée sur le compte Twitch) : **Enregistrer une application**, adresse de redirection `https://shaygheera.github.io/crazy-liste/`, catégorie « Application Integration », client **Confidentiel**. Noter le **Client ID** et générer le **Client Secret**.
+2. Dans Cloudflare, Worker du relais › Paramètres › Variables et secrets : ajouter les secrets `IGDB_CLIENT_ID` et `IGDB_CLIENT_SECRET`.
+3. Mise à jour automatique du relais : `.github/workflows/relais.yml` le teste puis le déploie à chaque envoi sur `main` qui modifie `relay/`, si les secrets GitHub `CLOUDFLARE_API_TOKEN` (jeton Cloudflare « Modifier Cloudflare Workers ») et `CLOUDFLARE_ACCOUNT_ID` existent.
+
 ## Synchroniser PC et téléphone
 
 La version publiée en ligne (GitHub Pages) peut synchroniser ta liste entre tes appareils.

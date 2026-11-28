@@ -72,7 +72,7 @@ async function audit(page, label, { minTarget }) {
 
 const browser = await launch();
 let total = 0;
-const pages = [['Accueil', '#home', '.card'], ['Fiche série', '#detail/tv/201', '#season-1 .ep'], ['Fiche film', '#detail/movie/101', '.detail-hero'], ['Bibliothèque', '#library', 'h1'], ['Statistiques', '#stats', 'h1'], ['Réglages', '#settings', 'h1']];
+const pages = [['Accueil', '#home', '.card'], ['Fiche série', '#detail/tv/201', '#season-1 .ep'], ['Fiche film', '#detail/movie/101', '.detail-hero'], ['Bibliothèque', '#library', 'h1'], ['Statistiques', '#stats', 'h1'], ['Réglages', '#settings', 'h1'], ['Jeux accueil', '#jeux', '#rail-g-recent .card'], ['Fiche jeu', '#detail/game/1942', '#g-track'], ['Mes jeux', '#jeux/stats', 'h1']];
 for (const theme of ['dark', 'light']) {
   for (const [name, hash, wait] of pages) {
     const storage = theme === 'light' ? { 'crazy-liste-v1': JSON.stringify({ schemaVersion: 1, tracking: {}, metadata: {}, preferences: { theme: 'light' } }) } : null;

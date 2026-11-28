@@ -2,7 +2,7 @@
 // clés publiques et TMDB simulés. Vérifie que seul un ticket Firebase valide du bon projet ouvre l'accès.
 import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { handle, verifyIdToken, resetKeyCache } from '../relay/worker.js';
+import { handle, verifyIdToken, resetKeyCache, resetIgdbToken } from '../relay/worker.js';
 
 const PROJECT = 'crazy-test';
 const NOW = Date.UTC(2026, 10, 21, 12, 0, 0);
@@ -35,7 +35,7 @@ function fakeFetch(tmdbStatus = 200) {
 const req = (path, { auth, origin = ORIGIN, method = 'GET' } = {}) => new Request('https://relais.test' + path, { method, headers: { ...(auth ? { Authorization: 'Bearer ' + auth } : {}), ...(origin ? { Origin: origin } : {}) } });
 const call = (r, env = ENV, fetchImpl = fakeFetch()) => handle(r, env, null, { fetchImpl, nowMs: NOW, cache: null });
 
-beforeEach(() => resetKeyCache());
+beforeEach(() => { resetKeyCache(); resetIgdbToken(); });
 
 describe('Relais TMDB : ticket de connexion', () => {
   it('ticket valide : la requête part vers TMDB avec la clé du relais, jamais celle du visiteur', async () => {
@@ -119,5 +119,77 @@ describe('Relais TMDB : périmètre et erreurs', () => {
     assert.equal(again.headers.get('X-Relay-Cache'), 'HIT');
     assert.equal(calls.filter((c) => c.url.startsWith('https://api.themoviedb.org/')).length, 1);
     assert.equal((await handle(req('/movie/7?language=fr-FR'), ENV, null, { fetchImpl, nowMs: NOW, cache })).status, 401, 'pas de ticket : rien depuis le cache');
+  });
+});
+
+describe('Relais : jeux (IGDB via Twitch, description Steam en français)', () => {
+  const GENV = { ...ENV, IGDB_CLIENT_ID: 'client-twitch-test', IGDB_CLIENT_SECRET: 'secret-twitch-test' };
+  let gcalls, igdbStatus;
+  function gameFetch({ firstIgdb = 200 } = {}) {
+    gcalls = []; igdbStatus = [firstIgdb];
+    let tokens = 0;
+    return async (url, init) => {
+      const u = String(url);
+      gcalls.push({ url: u, init });
+      if (u.startsWith('https://www.googleapis.com/')) return new Response(JSON.stringify({ keys: [jwk] }), { status: 200 });
+      if (u.startsWith('https://id.twitch.tv/oauth2/token')) { tokens++; return new Response(JSON.stringify({ access_token: 'jeton-' + tokens, expires_in: 5000000, token_type: 'bearer' }), { status: 200 }); }
+      if (u.startsWith('https://api.igdb.com/v4/')) { const st = igdbStatus.length ? igdbStatus.shift() : 200; return new Response(st === 200 ? JSON.stringify([{ id: 1942, name: 'The Witcher 3' }]) : '{}', { status: st }); }
+      if (u.startsWith('https://store.steampowered.com/api/appdetails')) return new Response(JSON.stringify({ 292030: { success: true, data: { name: 'The Witcher 3', short_description: 'Vous êtes Geralt de Riv.', price_overview: { final: 999 }, about_the_game: '<p>long</p>' } } }), { status: 200 });
+      return new Response('{}', { status: 404 });
+    };
+  }
+  const post = (path, body, auth) => new Request('https://relais.test' + path, { method: 'POST', body, headers: { Origin: ORIGIN, 'Content-Type': 'text/plain', ...(auth ? { Authorization: 'Bearer ' + auth } : {}) } });
+
+  it('requête IGDB : ticket vérifié, jeton Twitch demandé une fois puis réutilisé, en-têtes Client-ID et Bearer', async () => {
+    const f = gameFetch();
+    const t = await token();
+    const res = await handle(post('/igdb/games', 'fields name; search "witcher"; limit 5;', t), GENV, null, { fetchImpl: f, nowMs: NOW, cache: null });
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), [{ id: 1942, name: 'The Witcher 3' }]);
+    const tok = gcalls.find((c) => c.url.startsWith('https://id.twitch.tv/'));
+    const tu = new URL(tok.url);
+    assert.equal(tu.searchParams.get('grant_type'), 'client_credentials');
+    assert.equal(tu.searchParams.get('client_id'), 'client-twitch-test');
+    const ig = gcalls.find((c) => c.url === 'https://api.igdb.com/v4/games');
+    assert.equal(ig.init.method, 'POST');
+    assert.equal(ig.init.headers['Client-ID'], 'client-twitch-test');
+    assert.equal(ig.init.headers.Authorization, 'Bearer jeton-1');
+    assert.equal(ig.init.body, 'fields name; search "witcher"; limit 5;');
+    assert.equal(res.headers.get('Access-Control-Allow-Origin'), ORIGIN);
+    await handle(post('/igdb/games', 'fields name; where id = 1942;', t), GENV, null, { fetchImpl: f, nowMs: NOW, cache: null });
+    assert.equal(gcalls.filter((c) => c.url.startsWith('https://id.twitch.tv/')).length, 1, 'jeton réutilisé');
+  });
+  it('jeton refusé par IGDB : un nouveau jeton est demandé et la requête relancée une fois', async () => {
+    const f = gameFetch({ firstIgdb: 401 });
+    const res = await handle(post('/igdb/games', 'fields name;', await token()), GENV, null, { fetchImpl: f, nowMs: NOW, cache: null });
+    assert.equal(res.status, 200);
+    assert.equal(gcalls.filter((c) => c.url.startsWith('https://id.twitch.tv/')).length, 2);
+    assert.equal(gcalls.filter((c) => c.url.startsWith('https://api.igdb.com/')).pop().init.headers.Authorization, 'Bearer jeton-2');
+  });
+  it('sans ticket : 401 ; endpoint non autorisé : 404 ; GET sur IGDB : 405 ; requête vide ou trop longue : 400 ; relais sans secrets Twitch : 501', async () => {
+    const t = await token();
+    const run = (r, env = GENV) => handle(r, env, null, { fetchImpl: gameFetch(), nowMs: NOW, cache: null });
+    assert.equal((await run(post('/igdb/games', 'fields name;', null))).status, 401);
+    assert.equal((await run(post('/igdb/private_notes', 'fields *;', t))).status, 404);
+    assert.equal((await run(req('/igdb/games', { auth: t }))).status, 405);
+    assert.equal((await run(post('/igdb/games', '   ', t))).status, 400);
+    assert.equal((await run(post('/igdb/games', 'x'.repeat(5000), t))).status, 400);
+    assert.equal((await run(post('/igdb/games', 'fields name;', t), ENV)).status, 501);
+    assert.ok(!gcalls.some((c) => c.url.startsWith('https://api.igdb.com/')), 'IGDB jamais appelé');
+  });
+  it('Steam : seulement le nom et la description courte en français', async () => {
+    const f = gameFetch();
+    const res = await handle(req('/steam/appdetails?appids=292030', { auth: await token() }), GENV, null, { fetchImpl: f, nowMs: NOW, cache: null });
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { appid: 292030, name: 'The Witcher 3', short_description: 'Vous êtes Geralt de Riv.' });
+    const st = new URL(gcalls.find((c) => c.url.startsWith('https://store.steampowered.com/')).url);
+    assert.equal(st.searchParams.get('l'), 'french');
+    assert.equal((await handle(req('/steam/appdetails?appids=abc', { auth: await token() }), GENV, null, { fetchImpl: f, nowMs: NOW, cache: null })).status, 400);
+  });
+  it('pré-vol CORS : POST et Content-Type autorisés pour le site', async () => {
+    const res = await handle(new Request('https://relais.test/igdb/games', { method: 'OPTIONS', headers: { Origin: ORIGIN } }), GENV, null, { fetchImpl: gameFetch(), nowMs: NOW, cache: null });
+    assert.equal(res.status, 204);
+    assert.match(res.headers.get('Access-Control-Allow-Methods'), /POST/);
+    assert.match(res.headers.get('Access-Control-Allow-Headers'), /Content-Type/);
   });
 });

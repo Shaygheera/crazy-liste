@@ -1,6 +1,9 @@
 # Relais TMDB de Crazy Liste (Cloudflare Workers, offre gratuite).
 # Déploiement (depuis ce dossier) : npx wrangler deploy
 # Clé TMDB (secret, jamais dans le code) : npx wrangler secret put TMDB_KEY
+# Jeux (IGDB) : application Twitch créée sur https://dev.twitch.tv/console, puis
+#   npx wrangler secret put IGDB_CLIENT_ID
+#   npx wrangler secret put IGDB_CLIENT_SECRET
 name = "crazy-liste-tmdb"
 main = "worker.js"
 compatibility_date = "2025-09-01"

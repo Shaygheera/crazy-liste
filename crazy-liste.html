@@ -607,6 +607,7 @@ body { font-size: 15px; letter-spacing: -.003em; }
 .seg { border-radius: var(--radius-btn); }
 .seg button { min-height: 40px; gap: 6px; padding: 0 12px; font-size: .82rem; font-weight: 600; }
 .seg-lg button { min-height: 44px; }
+.seg button[aria-pressed="true"][data-status="dropped"] { background: var(--danger); color: #fff; }
 .seg button[aria-pressed="true"]::before, .status::before { content: ""; width: .95em; height: .95em; flex: none; background: currentColor; -webkit-mask: var(--i-check) center / contain no-repeat; mask: var(--i-check) center / contain no-repeat; }
 .status-todo::before { -webkit-mask-image: var(--i-todo); mask-image: var(--i-todo); }
 .status-progress::before { -webkit-mask-image: var(--i-prog); mask-image: var(--i-prog); }
@@ -721,6 +722,46 @@ body { font-size: 15px; letter-spacing: -.003em; }
 /* logo : une liste dont la première ligne commence par un bouton lecture */
 .brand-logo .brand-mark { width: 100%; height: 100%; }
 .btn .icon-add { width: 24px; height: 16px; }
+/* ===== Version Jeux : bascule d'univers, menus, fiche ===== */
+.nav-games, .bottom-games { display: none !important; }
+:root[data-universe="games"] .nav-video, :root[data-universe="games"] .bottom-video { display: none !important; }
+:root[data-universe="games"] .nav-games { display: grid !important; }
+@media (max-width: 899px) { :root[data-universe="games"] .bottom-games { display: flex !important; } }
+.universe { display: inline-flex; gap: 4px; padding: 4px; margin-left: auto; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); flex: none; }
+.universe a { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 12px; border-radius: var(--radius-sm); color: var(--text-2); text-decoration: none; font-weight: 600; font-size: .88rem; white-space: nowrap; }
+.universe a:hover { background: var(--surface-2); color: var(--text); }
+.universe a[aria-current="true"] { background: var(--text); color: var(--bg); }
+@media (pointer: coarse) { .universe a { min-height: 44px; } }
+@media (max-width: 1100px) { .universe a span { display: none; } .universe a { padding: 0 10px; } }
+.game-card .poster { aspect-ratio: 3 / 4; }
+.card-platforms { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.g-ratings { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+.g-rating { display: inline-flex; align-items: center; gap: 8px; font-size: .86rem; color: var(--text-2); }
+.g-facts { gap: 8px; }
+.g-facts-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: .88rem; }
+.g-facts-row .track-label { min-width: 110px; }
+.g-facts-row a { color: var(--text); }
+.chip-link { text-decoration: none; min-height: 32px; padding: 0 10px; }
+.chip-link:hover { border-color: var(--text-2); }
+.g-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 12px; }
+.g-fields .select, .g-fields .input { width: 100%; height: 40px; }
+.g-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.g-cards:empty { display: none; }
+.g-releases { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.g-releases li { display: flex; justify-content: space-between; gap: 12px; font-size: .88rem; } .g-releases span { color: var(--text-2); }
+.g-story summary { cursor: pointer; font-weight: 650; min-height: 40px; display: flex; align-items: center; }
+.g-story p { margin: 0; color: var(--text-2); max-width: 78ch; }
+.g-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 18px 0; }
+.credit { margin-top: 24px; }
+.more { display: flex; justify-content: center; margin: 18px 0; }
+.status-dropped { color: var(--danger); background: var(--danger-soft); border-color: color-mix(in srgb, var(--danger) 45%, transparent); }
+.status-dropped::before { -webkit-mask-image: var(--i-drop); mask-image: var(--i-drop); }
+:root { --i-drop: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E"); }
+.g-body { grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); }
+#g-track .seg { display: flex; flex-wrap: wrap; }
+#g-track .seg button { flex: 1 1 auto; }
+.g-fields > * { min-width: 0; }
+@container (max-width: 680px) { .g-body { grid-template-columns: minmax(0, 1fr); } }
 </style>
 </head>
 <body>
@@ -731,7 +772,7 @@ body { font-size: 15px; letter-spacing: -.003em; }
       <span class="brand-logo" aria-hidden="true"><svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M15 18.5v11l9-5.5z" fill="#f4b740"/><path d="M30 24h20M15 36h35M15 46h24" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/></svg></span>
       <span class="brand-text"><span class="brand-name">Crazy Liste</span><span class="brand-sub">Films · Séries · Anime</span></span>
     </a>
-    <nav class="nav" aria-label="Navigation principale">
+    <nav class="nav nav-video" aria-label="Navigation principale">
       <p class="nav-group" aria-hidden="true">Découvrir</p>
       <a href="#home" data-nav="home"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/></svg>Accueil</a>
       <a href="#search" data-nav="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>Recherche</a>
@@ -743,6 +784,18 @@ body { font-size: 15px; letter-spacing: -.003em; }
       <a href="#favorites" data-nav="favorites"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.5-9.3C1.2 8 3.3 4.5 6.9 4.5c2 0 3.5 1.1 5.1 3 1.6-1.9 3.1-3 5.1-3 3.6 0 5.7 3.5 4.4 6.7-2 4.7-9.5 9.3-9.5 9.3z"/></svg>Favoris<span class="count" data-count="favorites"></span></a>
       <a href="#watchlist" data-nav="watchlist"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12v17l-6-4-6 4z"/></svg>Watchlist<span class="count" data-count="watchlist"></span></a>
       <a href="#stats" data-nav="stats"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-8M11 20V5M17 20v-5M3 20h18"/></svg>Statistiques</a>
+    </nav>
+    <nav class="nav nav-games" aria-label="Navigation des jeux">
+      <p class="nav-group" aria-hidden="true">Découvrir</p>
+      <a href="#jeux" data-nav="g-home"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/></svg>Accueil jeux</a>
+      <a href="#jeux/recherche" data-nav="g-search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>Rechercher un jeu</a>
+      <p class="nav-group" aria-hidden="true">Mes jeux</p>
+      <a href="#jeux/en-cours" data-nav="g-resume"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5.5 3.5-5.5 3.5z"/></svg>En cours<span class="count" data-count="g-progress"></span></a>
+      <a href="#jeux/a-venir" data-nav="g-agenda"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>À venir</a>
+      <a href="#jeux/liste" data-nav="g-library"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Bibliothèque<span class="count" data-count="g-total"></span></a>
+      <a href="#jeux/favoris" data-nav="g-favorites"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.5-9.3C1.2 8 3.3 4.5 6.9 4.5c2 0 3.5 1.1 5.1 3 1.6-1.9 3.1-3 5.1-3 3.6 0 5.7 3.5 4.4 6.7-2 4.7-9.5 9.3-9.5 9.3z"/></svg>Favoris<span class="count" data-count="g-favorites"></span></a>
+      <a href="#jeux/watchlist" data-nav="g-watchlist"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12v17l-6-4-6 4z"/></svg>Watchlist<span class="count" data-count="g-watchlist"></span></a>
+      <a href="#jeux/stats" data-nav="g-stats"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-8M11 20V5M17 20v-5M3 20h18"/></svg>Statistiques</a>
     </nav>
     <div class="side-track" aria-label="Suivi rapide" role="region">
     <section class="panel" aria-labelledby="stats-title">
@@ -772,6 +825,7 @@ body { font-size: 15px; letter-spacing: -.003em; }
         <input id="search-input" type="search" name="q" placeholder="Rechercher un film, une série, un anime…" title="Raccourci clavier : touche /" enterkeyhint="search" spellcheck="false" maxlength="120">
         <button class="btn btn-primary btn-sm" type="submit">Rechercher</button>
       </form>
+      <div class="universe" role="group" aria-label="Changer d’univers"><a href="#home" data-universe-link="video" title="Films, séries et anime"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg><span>Films &amp; séries</span></a><a href="#jeux" data-universe-link="games" title="Jeux vidéo"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 7h9a4.5 4.5 0 0 1 4.4 5.4l-1 5a2.6 2.6 0 0 1-4.5 1.3L13.8 17h-3.6l-1.6 1.7a2.6 2.6 0 0 1-4.5-1.3l-1-5A4.5 4.5 0 0 1 7.5 7z"/><path d="M8 10.5v3M6.5 12h3"/><circle cx="15.5" cy="11" r=".6" fill="currentColor"/><circle cx="17" cy="13" r=".6" fill="currentColor"/></svg><span>Jeux</span></a></div>
       <a class="btn btn-icon btn-ghost topbar-settings" href="#settings" data-nav="settings" aria-label="Réglages" title="Réglages (thème, synchronisation, clé TMDB, sauvegardes)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></a>
     </header>
     <div id="banners"></div>
@@ -780,7 +834,7 @@ body { font-size: 15px; letter-spacing: -.003em; }
 
 </div>
 
-<nav class="bottom-nav" aria-label="Navigation mobile">
+<nav class="bottom-nav bottom-video" aria-label="Navigation mobile">
   <a href="#home" data-nav="home"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/></svg>Accueil</a>
   <a href="#search" data-nav="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>Recherche</a>
   <a href="#resume" data-nav="resume"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5.5 3.5-5.5 3.5z"/></svg>Reprendre</a>
@@ -789,6 +843,13 @@ body { font-size: 15px; letter-spacing: -.003em; }
   <a href="#sagas" data-nav="sagas" data-nav-group="saga"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17c3 0 3-10 6-10s3 10 6 10 3-6 6-6"/><circle cx="3" cy="17" r="1.2"/><circle cx="21" cy="11" r="1.2"/></svg>Licences</a>
 </nav>
 
+<nav class="bottom-nav bottom-games" aria-label="Navigation mobile des jeux">
+  <a href="#jeux" data-nav="g-home"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/></svg>Accueil</a>
+  <a href="#jeux/recherche" data-nav="g-search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>Recherche</a>
+  <a href="#jeux/en-cours" data-nav="g-resume"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5.5 3.5-5.5 3.5z"/></svg>En cours</a>
+  <a href="#jeux/a-venir" data-nav="g-agenda"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>À venir</a>
+  <a href="#jeux/liste" data-nav="g-library" data-nav-group="g-favorites g-watchlist g-stats"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Mes jeux</a>
+</nav>
 <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
 <dialog id="app-dialog" class="dialog" aria-labelledby="dialog-title">
   <div class="dialog-body"><h2 id="dialog-title"></h2><div id="dialog-content"></div></div>
@@ -1914,6 +1975,9 @@ body { font-size: 15px; letter-spacing: -.003em; }
 
   /* ---------- Navigation par hash ---------- */
   const SIMPLE_ROUTES = ['home', 'search', 'resume', 'library', 'favorites', 'watchlist', 'settings', 'sagas', 'agenda', 'stats'];
+  /* Pages de la version Jeux : #jeux, #jeux/recherche, #jeux/liste… ; fiche : #detail/game/123. */
+  const GAME_ROUTES = { '': 'g-home', recherche: 'g-search', liste: 'g-library', favoris: 'g-favorites', watchlist: 'g-watchlist', 'en-cours': 'g-resume', 'a-venir': 'g-agenda', stats: 'g-stats' };
+  const GAME_PATHS = Object.fromEntries(Object.entries(GAME_ROUTES).map(([k, v]) => [v, k ? '#jeux/' + k : '#jeux']));
   function parseRoute(hash) {
     let h = String(hash || '');
     if (h.startsWith('#')) h = h.slice(1);
@@ -1928,7 +1992,16 @@ body { font-size: 15px; letter-spacing: -.003em; }
       if (parts.length === 2 && /^[a-z0-9-]{1,30}$/.test(parts[1])) return { name: 'saga', sagaId: parts[1], params };
       return { name: 'notfound', params, path };
     }
+    if (parts[0] === 'jeux') { // version Jeux
+      const sub = parts[1] || '';
+      if (parts.length <= 2 && Object.prototype.hasOwnProperty.call(GAME_ROUTES, sub)) return { name: GAME_ROUTES[sub], params };
+      return { name: 'notfound', params, path };
+    }
     if (parts[0] === 'detail') {
+      if (parts.length === 3 && parts[1] === 'game' && /^\d{1,10}$/.test(parts[2]) && Number(parts[2]) > 0) {
+        const id = Number(parts[2]);
+        return { name: 'g-detail', type: 'game', id, key: itemKey('game', id), params };
+      }
       if (parts.length === 3 && (parts[1] === 'movie' || parts[1] === 'tv') && /^\d{1,10}$/.test(parts[2]) && Number(parts[2]) > 0) {
         const id = Number(parts[2]);
         return { name: 'detail', type: parts[1], id, key: itemKey(parts[1], id), params };
@@ -2242,7 +2315,7 @@ body { font-size: 15px; letter-spacing: -.003em; }
       storyline: str(raw.storyline, 3000), slug: str(raw.slug, 200), igdbUrl: /^https:\/\/www\.igdb\.com\//.test(raw.url || '') ? raw.url : '',
       artworkIds: imageIds(raw.artworks, 10), screenshotIds: imageIds(raw.screenshots, 12),
       videos: (Array.isArray(raw.videos) ? raw.videos : []).filter((v) => isObj(v) && /^[\w-]{6,20}$/.test(v.video_id || '')).map((v) => ({ id: v.video_id, name: str(v.name, 80) })).slice(0, 6),
-      platformNames: names(raw.platforms, 30), themes: (Array.isArray(raw.themes) ? raw.themes : []).filter(isObj).map((t) => GAME_THEMES_FR[t.slug] || str(t.name, 60)).slice(0, 10),
+      platformNames: (Array.isArray(raw.platforms) ? raw.platforms : []).filter(isObj).map((x) => (GAME_PLATFORMS.find(([id]) => id === x.id) || [0, str(x.name || x.abbreviation, 60)])[1]).filter(Boolean).slice(0, 30), themes: (Array.isArray(raw.themes) ? raw.themes : []).filter(isObj).map((t) => GAME_THEMES_FR[t.slug] || str(t.name, 60)).slice(0, 10),
       modes: (Array.isArray(raw.game_modes) ? raw.game_modes : []).filter(isObj).map((m) => GAME_MODES_FR[m.slug] || str(m.name, 60)).slice(0, 8),
       perspectives: (Array.isArray(raw.player_perspectives) ? raw.player_perspectives : []).filter(isObj).map((m) => PERSPECTIVES_FR[m.slug] || str(m.name, 60)).slice(0, 6),
       developers: companies.filter((c) => c.developer).map((c) => str(c.company.name, 120)).slice(0, 6),
@@ -2394,7 +2467,7 @@ body { font-size: 15px; letter-spacing: -.003em; }
     ANILIST_BATCH, anilistBatchQuery, normalizeAnilistMedia, anilistStep, anilistLinks, anilistTitle, anilistSearchQuery, pickAnilistMatch, armStart, anilistTmdbMap, yearsAgree, anilistLicence, attachExtras,
     stampSeen, computeInsights, relativeDay, computeAgenda, agendaGroups,
     GAME_STATUSES, GAME_STATUS_LABELS, isGameStatus, igdbImage, GAME_GENRES, GAME_PLATFORMS, GAME_TYPES_FR, GAME_STATUS_FR, normalizeGame, normalizeGameDetail,
-    GAME_CARD_FIELDS, GAME_DETAIL_FIELDS, parseGameFilters, gameFiltersToParams, hasGameRefinement, gameQuery, gameHomeQueries, matchesGameFilters,
+    GAME_ROUTES, GAME_PATHS, GAME_CARD_FIELDS, GAME_DETAIL_FIELDS, parseGameFilters, gameFiltersToParams, hasGameRefinement, gameQuery, gameHomeQueries, matchesGameFilters,
     setGameStatus, setGameDetails, cleanHours, cleanMyRating, scopeData, computeGameStats,
     parseRoute, buildHash, detailHash
   });
@@ -2413,7 +2486,7 @@ body { font-size: 15px; letter-spacing: -.003em; }
   const THEMES = ['dark', 'light'];
 
   function defaultPreferences() {
-    return { theme: 'dark', apiKey: '', libraryStatus: 'all', libraryType: 'all', librarySort: 'activity', onlyAvailable: false };
+    return { theme: 'dark', apiKey: '', libraryStatus: 'all', libraryType: 'all', librarySort: 'activity', onlyAvailable: false, universe: 'video' };
   }
   function sanitizePreferences(raw) {
     const p = defaultPreferences();
@@ -2424,6 +2497,7 @@ body { font-size: 15px; letter-spacing: -.003em; }
     if (['all', 'movie', 'tv', 'anime'].includes(raw.libraryType)) p.libraryType = raw.libraryType;
     if (['activity', 'added', 'title', 'rating', 'newest', 'oldest'].includes(raw.librarySort)) p.librarySort = raw.librarySort;
     if (raw.onlyAvailable === true) p.onlyAvailable = true;
+    if (raw.universe === 'games') p.universe = 'games';
     return p;
   }
   function emptyData() { return { schemaVersion: C.SCHEMA_VERSION, tracking: {}, metadata: {}, preferences: defaultPreferences() }; }
@@ -3226,7 +3300,11 @@ body { font-size: 15px; letter-spacing: -.003em; }
     server: 'TMDB rencontre un problème (erreur serveur) : réessaie plus tard.',
     network: 'Connexion à TMDB impossible : vérifie ta connexion Internet.',
     invalid: 'Réponse TMDB inattendue.',
-    unknown: 'Erreur TMDB inattendue.'
+    unknown: 'Erreur TMDB inattendue.',
+    gamesoff: 'La version Jeux passe par le relais Crazy Liste : ouvre la version en ligne du site.',
+    gameslogin: 'Connecte-toi avec Google (Réglages) pour charger les jeux.',
+    gamesconfig: 'Le relais Crazy Liste n’a pas encore ses codes Twitch (IGDB) : ils sont à ajouter dans Cloudflare.',
+    gameserror: 'IGDB ne répond pas correctement : réessaie dans un instant.'
   };
   class TmdbError extends Error {
     constructor(kind, status) { super(TMDB_MESSAGES[kind] || TMDB_MESSAGES.unknown); this.name = 'TmdbError'; this.kind = kind; this.status = status || 0; }
@@ -3291,6 +3369,9 @@ body { font-size: 15px; letter-spacing: -.003em; }
     return m;
   }
   function viewMeta(key) { return state.data.metadata[key] || buildMeta(key, null); }
+  /* Films, séries et anime seulement (les jeux ont leurs propres pages). */
+  const videoData = () => C.scopeData(state.data, 'video');
+  const gamesData = () => C.scopeData(state.data, 'games');
   function itemState(key) { const pk = C.parseKey(key); return C.computeItemState(pk.type, viewMeta(key), getTrack(key)); }
   function itemTitle(key) { return viewMeta(key).title; }
 
@@ -3324,7 +3405,8 @@ body { font-size: 15px; letter-spacing: -.003em; }
   function refreshItem(key) {
     patchItemUI(key);
     if (state.route.name === 'detail' && state.route.key === key) patchDetail(key);
-    if (LIST_ROUTES.includes(state.route.name)) renderView();
+    if (state.route.name === 'g-detail' && state.route.key === key) patchGameTrack(key);
+    if (LIST_ROUTES.includes(state.route.name) || GAME_LIST_ROUTES.includes(state.route.name)) renderView();
     renderChrome();
   }
 
@@ -3793,7 +3875,7 @@ body { font-size: 15px; letter-spacing: -.003em; }
     const st = state.cache.agenda;
     if (st.status === 'loading' || !tmdbReady()) return;
     const today = state.today;
-    const keys = C.personalEntries(state.data)
+    const keys = C.personalEntries(videoData())
       .filter((e) => e.type === 'tv' || (e.status !== 'seen' && (!e.meta.date || e.meta.date >= today)))
       .map((e) => e.key).filter((k) => force || !state.cache.details.has(k));
     Object.assign(st, { status: 'loading', loaded: 0, total: keys.length, failed: 0 });
@@ -3807,7 +3889,7 @@ body { font-size: 15px; letter-spacing: -.003em; }
   async function fillRuntimes() {
     const st = state.cache.runtimes;
     if (st.status === 'loading' || !tmdbReady()) return;
-    const keys = C.personalEntries(state.data)
+    const keys = C.personalEntries(videoData())
       .filter((e) => !e.meta.runtime && !st.tried.has(e.key) && (e.type === 'movie' ? e.status === 'seen' : e.state.seenEpisodes > 0))
       .map((e) => e.key);
     if (!keys.length) return;
@@ -4005,6 +4087,7 @@ body { font-size: 15px; letter-spacing: -.003em; }
   /* Complète les métadonnées des contenus suivis qui en manquent (anciennes sauvegardes, imports). Ne touche pas au suivi. */
   async function refreshStaleMetadata() {
     const keys = Object.keys(state.data.tracking).filter((k) => {
+      if (/^game-/.test(k)) return false; // jeux : fiches IGDB, pas TMDB
       const m = state.data.metadata[k];
       return !m || m.placeholder || (m.type === 'tv' && !Array.isArray(m.seasonSummaries));
     });
@@ -4058,6 +4141,24 @@ body { font-size: 15px; letter-spacing: -.003em; }
     try { return await ensureSeason(key, n); }
     catch (err) { toast('Saison ' + n + ' : ' + err.message + ' Rien n’a été modifié.', 'error'); return null; }
     finally { el.classList.remove('is-busy'); }
+  }
+  /* Vidéo YouTube dans la fenêtre du lecteur (bandes-annonces TMDB et vidéos IGDB). */
+  function openYoutube(id, title, footPrefix) {
+    byId('trailer-title').textContent = title;
+    const frame = document.createElement('iframe');
+    frame.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?autoplay=1&rel=0&hl=fr';
+    frame.title = title;
+    frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    frame.allowFullscreen = true;
+    frame.referrerPolicy = 'strict-origin-when-cross-origin'; // YouTube refuse la lecture intégrée sans l'origine du site (erreur 153)
+    byId('trailer-frame').replaceChildren(frame);
+    const link = document.createElement('a');
+    link.href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(id);
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = 'Ouvrir sur YouTube';
+    byId('trailer-foot').replaceChildren(footPrefix + 'Si elle ne se lance pas : ', link);
+    byId('trailer-dialog').showModal();
   }
   const actions = {
     'toggle-favorite'(el) {
@@ -4195,22 +4296,9 @@ body { font-size: 15px; letter-spacing: -.003em; }
       const d = state.cache.details.get(el.dataset.key);
       if (!d || !d.trailer) return;
       const t = d.trailer;
-      byId('trailer-title').textContent = (t.name || 'Bande-annonce') + ' · ' + d.title;
-      const frame = document.createElement('iframe');
-      frame.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(t.key) + '?autoplay=1&rel=0&hl=fr';
-      frame.title = 'Bande-annonce de ' + d.title;
-      frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
-      frame.allowFullscreen = true;
-      frame.referrerPolicy = 'strict-origin-when-cross-origin'; // YouTube refuse la lecture intégrée sans l'origine du site (erreur 153)
-      byId('trailer-frame').replaceChildren(frame);
-      const link = document.createElement('a');
-      link.href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(t.key);
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      link.textContent = 'Ouvrir sur YouTube';
-      byId('trailer-foot').replaceChildren((t.lang === 'fr' ? 'Vidéo YouTube proposée par TMDB. ' : 'Pas de version française sur TMDB : version originale. ') + 'Si elle ne se lance pas : ', link);
-      byId('trailer-dialog').showModal();
+      openYoutube(t.key, (t.name || 'Bande-annonce') + ' · ' + d.title, t.lang === 'fr' ? 'Vidéo YouTube proposée par TMDB. ' : 'Pas de version française sur TMDB : version originale. ');
     },
+
     'licence-toggle'(el) {
       const key = el.dataset.key;
       const scope = el.dataset.scope === 'all' || el.dataset.scope === 'saga' ? el.dataset.scope : null;
@@ -4427,8 +4515,9 @@ body { font-size: 15px; letter-spacing: -.003em; }
   const ICON_PLUS = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
   const ICON_CHECK = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   const CHEVRON = '<svg class="icon chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+  const statusLabel = (status, key) => (key && /^game-/.test(key) ? C.GAME_STATUS_LABELS : STATUS_LABELS)[status] || '';
   function statusBadge(status, key) {
-    return '<span class="status status-' + status + '"' + (key ? ' data-status-for="' + key + '"' : '') + '>' + STATUS_LABELS[status] + '</span>';
+    return '<span class="status status-' + status + '"' + (key ? ' data-status-for="' + key + '"' : '') + '>' + statusLabel(status, key) + '</span>';
   }
   function ratingHtml(v, title) {
     return '<span class="rating rating-' + C.ratingTier(v) + '" title="' + esc(title || 'Note TMDB') + '">' + C.formatRating(v) + '</span>';
@@ -4668,12 +4757,12 @@ body { font-size: 15px; letter-spacing: -.003em; }
     const list = name === 'library' ? 'all' : name;
     const f = listFilters();
     const keep = (e) => C.matchesFilters(Object.assign({}, e.meta, { key: e.key, type: e.type }), f, f.status !== 'any' ? airInfo(e.key, e.meta) : null, state.today);
-    const base = C.computeLibrary(state.data, { list }).filter(keep);
-    const rows = C.computeLibrary(state.data, { list, status, sort: prefs.librarySort }).filter(keep);
-    const total = C.computeLibrary(state.data, { list }).length;
+    const base = C.computeLibrary(videoData(), { list }).filter(keep);
+    const rows = C.computeLibrary(videoData(), { list, status, sort: prefs.librarySort }).filter(keep);
+    const total = C.computeLibrary(videoData(), { list }).length;
     let checking = 0;
     if (f.status !== 'any') {
-      const missing = C.computeLibrary(state.data, { list }).filter((e) => e.type === 'tv' && !state.cache.details.has(e.key) && !listDetailsTried.has(e.key)).map((e) => e.key);
+      const missing = C.computeLibrary(videoData(), { list }).filter((e) => e.type === 'tv' && !state.cache.details.has(e.key) && !listDetailsTried.has(e.key)).map((e) => e.key);
       checking = missing.length;
       if (missing.length) setTimeout(() => loadListDetails(missing), 0);
     }
@@ -4720,7 +4809,7 @@ body { font-size: 15px; letter-spacing: -.003em; }
   function renderAgendaBody() { const el = document.getElementById('agenda-body'); if (el) { el.innerHTML = agendaBodyHtml(); checkAvailability(); } }
   function agendaBodyHtml() {
     const st = state.cache.agenda;
-    const list = C.computeAgenda(state.data, (k) => state.cache.details.get(k) || null, state.today);
+    const list = C.computeAgenda(videoData(), (k) => state.cache.details.get(k) || null, state.today);
     const loading = st.status === 'loading' ? '<p class="hint" role="status" id="agenda-progress">' + agendaProgressText() + '</p>' : '';
     const failed = st.status === 'ready' && st.failed ? '<div class="error-box" role="alert"><p>' + st.failed + ' titre(s) n’ont pas pu être vérifiés auprès de TMDB.</p><button type="button" class="btn btn-sm" data-action="agenda-refresh">Réessayer</button></div>' : '';
     if (!list.length) {
@@ -4750,8 +4839,8 @@ body { font-size: 15px; letter-spacing: -.003em; }
       '<a href="#' + r + '"' + (r === name ? ' aria-current="page"' : '') + '>' + l + '</a>').join('') + '</nav>';
   }
   function statsHtml() {
-    const s = C.computeStats(state.data);
-    const i = C.computeInsights(state.data, state.today);
+    const s = C.computeStats(videoData());
+    const i = C.computeInsights(videoData(), state.today);
     const head = listTabsHtml('stats') + '<div class="page-head"><div><h1>Statistiques</h1><p>Ce que tu as regardé, d’après ton suivi dans Crazy Liste.</p></div></div>';
     if (!s.total) return head + emptyHtml('Pas encore de statistiques.', 'Marque des films ou des épisodes comme vus pour les voir apparaître ici.', { href: '#home', label: 'Explorer l’accueil' });
     const days = i.totalMinutes / 1440;
@@ -4802,13 +4891,14 @@ body { font-size: 15px; letter-spacing: -.003em; }
       '<span class="resume-rank" aria-hidden="true">' + rank + '</span></a></li>';
   }
   function renderResumeLists() {
-    const resume = C.computeResume(state.data, 5); // calculée une fois, affichée aux deux emplacements
+    if (state.universe === 'games') return renderChrome();
+    const resume = C.computeResume(videoData(), 5); // calculée une fois, affichée aux deux emplacements
     const html = resume.length ? resume.map((e, i) => resumeRowHtml(e, i + 1)).join('')
       : '<li class="empty">Aucun contenu en cours. Marque un épisode ou un film « En cours » pour le retrouver ici.</li>';
     byId('resume-panel-list').innerHTML = html;
     if (state.renderedView === 'resume') {
       byId('resume-page-list').innerHTML = html;
-      const others = C.computeLibrary(state.data, { status: 'progress' }).length - resume.length;
+      const others = C.computeLibrary(videoData(), { status: 'progress' }).length - resume.length;
       byId('resume-page-more').innerHTML = others > 0 ? '<p class="hint" style="margin-top:12px">' + others + ' autre(s) contenu(s) en cours dans ta <a href="#library?status=progress">bibliothèque</a>.</p>' : '';
     }
   }
@@ -5453,7 +5543,24 @@ body { font-size: 15px; letter-spacing: -.003em; }
 
   /* ----- Éléments permanents : compteurs, statistiques, Reprendre ----- */
   function renderChrome() {
-    const s = C.computeStats(state.data);
+    if (state.universe === 'games') {
+      const g = C.computeGameStats(state.data, state.today);
+      const gc = { 'g-progress': g.progress, 'g-total': g.total, 'g-favorites': g.favorites, 'g-watchlist': g.watchlist };
+      document.querySelectorAll('[data-count]').forEach((el) => { const v = gc[el.dataset.count]; el.textContent = v ? String(v) : ''; });
+      byId('stats-panel').innerHTML = [['seen', 'Terminés', g.seen, '#jeux/liste?status=seen', 'Jeux terminés'], ['progress', 'En cours', g.progress, '#jeux/en-cours', 'Jeux en cours'],
+        ['fav', 'Favoris', g.favorites, '#jeux/favoris', 'Jeux favoris'], ['total', 'Heures', hoursText(g.hours), '#jeux/stats', 'Temps de jeu noté']].map(([c, l, v, h, title]) =>
+        '<a class="stat stat-' + c + '" href="' + h + '" data-stat="' + c + '" title="' + title + '"><strong>' + v + '</strong><span>' + l + '</span></a>').join('');
+      document.querySelector('#stats-title + .panel-link').setAttribute('href', '#jeux/stats');
+      document.querySelector('#resume-panel-title').textContent = 'Jeux en cours';
+      document.querySelector('#resume-panel-title + .panel-link').setAttribute('href', '#jeux/en-cours');
+      const list = C.computeResume(gamesData(), 5);
+      byId('resume-panel-list').innerHTML = list.length ? list.map((e) => gameRowHtml(e, gameResumeSub(e))).join('') : '<li class="empty">Aucun jeu en cours. Marque un jeu « En cours » pour le retrouver ici.</li>';
+      return;
+    }
+    document.querySelector('#stats-title + .panel-link').setAttribute('href', '#stats');
+    document.querySelector('#resume-panel-title').textContent = 'Reprendre';
+    document.querySelector('#resume-panel-title + .panel-link').setAttribute('href', '#resume');
+    const s = C.computeStats(videoData());
     const counts = { progress: s.progress, total: s.total, favorites: s.favorites, watchlist: s.watchlist };
     document.querySelectorAll('[data-count]').forEach((el) => { const v = counts[el.dataset.count]; el.textContent = v ? String(v) : ''; });
     byId('stats-panel').innerHTML = [['seen', 'Vu', s.seen, '#library?status=seen', 'Contenus vus'], ['progress', 'En cours', s.progress, '#library?status=progress', 'Contenus en cours'],
@@ -5477,7 +5584,7 @@ body { font-size: 15px; letter-spacing: -.003em; }
   function patchItemUI(key) {
     const st = itemState(key).status;
     const t = getTrack(key);
-    document.querySelectorAll('[data-status-for="' + key + '"]').forEach((el) => { el.className = 'status status-' + st; el.textContent = STATUS_LABELS[st]; });
+    document.querySelectorAll('[data-status-for="' + key + '"]').forEach((el) => { el.className = 'status status-' + st; el.textContent = statusLabel(st, key); });
     for (const kind of ['favorite', 'watchlist']) {
       const on = !!(t && t[kind]);
       document.querySelectorAll('[data-action="toggle-' + kind + '"][data-key="' + key + '"]').forEach((b) => { b.setAttribute('aria-pressed', String(on)); b.innerHTML = toggleLabel(kind, on); });
@@ -5530,6 +5637,23 @@ body { font-size: 15px; letter-spacing: -.003em; }
     state.route = route;
     state.today = todayIso();
     detailToken++; // un chargement de fiche précédent ne s'affichera plus
+    const universe = route.name.startsWith('g-') ? 'games' : route.name === 'settings' || route.name === 'notfound' ? state.universe || 'video' : 'video';
+    if (universe !== state.universe) {
+      state.universe = universe;
+      document.documentElement.dataset.universe = universe;
+      byId('search-input').placeholder = universe === 'games' ? 'Rechercher un jeu…' : 'Rechercher un film, une série, un anime…';
+      if (state.data.preferences.universe !== universe) { state.data.preferences.universe = universe; persist(); }
+      renderChrome();
+    }
+    document.querySelectorAll('[data-universe-link]').forEach((a) => { if (a.dataset.universeLink === universe) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+    if (route.name === 'g-search') {
+      const q = (route.params.q || '').trim().slice(0, 120);
+      const f = C.parseGameFilters(route.params);
+      const gs = G.search;
+      if (gamesReady() && (q !== gs.q || !gs.f || JSON.stringify(f) !== JSON.stringify(gs.f) || gs.status === 'error')) startGameSearch(q, f, 1);
+      const input = byId('search-input');
+      if (document.activeElement !== input && input.value.trim() !== q) input.value = q;
+    }
     if (route.name === 'detail') {
       state.ui.detail = { key: route.key, status: state.cache.details.has(route.key) ? 'ready' : 'loading', error: null };
       if (route.type === 'tv' && (state.cache.details.has(route.key) || state.data.metadata[route.key])) expandedSeasons(route.key);
@@ -5554,6 +5678,8 @@ body { font-size: 15px; letter-spacing: -.003em; }
     if (route.name === 'home' && tmdbReady()) HOME_SECTIONS.forEach((sec) => loadHomeSection(sec, false));
     else if (route.name === 'detail') loadDetail(route, false);
     else if (route.name === 'agenda') loadAgenda(false);
+    else if (route.name === 'g-home') loadGameHome(false);
+    else if (route.name === 'g-detail') loadGameDetail(route, false);
     else if (route.name === 'stats') fillRuntimes();
     else if (route.name === 'saga' && C.findSaga(route.sagaId) && tmdbReady()) loadSaga(C.findSaga(route.sagaId), C.parseSagaParams(route.params).extra);
   }
@@ -5571,6 +5697,13 @@ body { font-size: 15px; letter-spacing: -.003em; }
       case 'sagas': html = sagasHtml(); title = 'Licences'; break;
       case 'agenda': html = agendaHtml(); title = 'À venir'; break;
       case 'stats': html = statsHtml(); title = 'Statistiques'; break;
+      case 'g-home': html = gHomeHtml(); title = 'Jeux'; break;
+      case 'g-search': html = gSearchHtml(); title = G.search.q ? 'Recherche « ' + G.search.q + ' » · Jeux' : 'Découvrir des jeux'; break;
+      case 'g-detail': html = gDetailHtml(); title = (gameItem(r.key).title || 'Jeu'); break;
+      case 'g-library': case 'g-favorites': case 'g-watchlist': html = gListPageHtml(r.name); title = G_LIST_TITLES[r.name][0]; break;
+      case 'g-resume': html = gResumeHtml(); title = 'Jeux en cours'; break;
+      case 'g-agenda': html = gAgendaHtml(); title = 'Jeux à venir'; break;
+      case 'g-stats': html = gStatsHtml(); title = 'Statistiques jeux'; break;
       case 'saga': { const sg = C.findSaga(r.sagaId); html = sagaHtml(); title = sg ? sg.name : 'Saga introuvable'; break; }
       case 'invalid': html = notFoundHtml('Lien de fiche invalide', 'Le type ou l’identifiant de ce lien n’est pas reconnu (attendu : #detail/movie/123 ou #detail/tv/123).'); title = 'Lien invalide'; break;
       default: html = notFoundHtml('Page introuvable', 'Cette adresse ne correspond à aucune page de Crazy Liste.'); title = 'Page introuvable';
@@ -5585,6 +5718,423 @@ body { font-size: 15px; letter-spacing: -.003em; }
     checkAvailability();
   }
   function renderAll() { applyTheme(); renderBanners(); renderView(); renderRelated(); renderChrome(); }
+
+  /* ===================== Version Jeux (IGDB et Steam par le relais Crazy Liste) =====================
+     Même design et même suivi que les films et séries. Les requêtes passent par le relais (connexion Google),
+     qui garde les codes Twitch d'IGDB. Résumé en français : Steam, sinon Wikipédia, sinon traduction du navigateur. */
+  const GAMES_TEST_RELAY = null; // tests : relais simulé, sans connexion Google
+  const ICON_PLAY = '<svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
+  const gamesRelay = () => String(TMDB_RELAY || GAMES_TEST_RELAY || '').replace(/\/+$/, '');
+  const gamesReady = () => !!gamesRelay() && (!!GAMES_TEST_RELAY || !!sync.user);
+  const G = { home: {}, search: { q: null, f: null, page: 0, items: [], status: 'idle', error: null, more: false, token: 0 },
+    detail: { key: null, status: 'idle', error: null }, fr: new Map(), franchise: new Map(), token: 0 };
+  const GAME_LIST_ROUTES = ['g-library', 'g-favorites', 'g-watchlist', 'g-resume', 'g-agenda', 'g-stats'];
+  let igdbActive = 0;
+  const igdbWaiting = [];
+  const igdbCache = new Map();
+  async function gamesFetch(path, init) {
+    if (!gamesRelay()) throw new TmdbError('gamesoff');
+    if (!gamesReady()) throw new TmdbError('gameslogin');
+    const headers = Object.assign({ Accept: 'application/json' }, init && init.headers);
+    if (!GAMES_TEST_RELAY) headers.Authorization = 'Bearer ' + (await relayToken());
+    if (igdbActive >= 4) await new Promise((r) => igdbWaiting.push(r)); // IGDB : 4 requêtes par seconde au plus
+    igdbActive++;
+    try {
+      let res;
+      try { res = await fetch(gamesRelay() + path, Object.assign({}, init, { headers })); } catch (e) { throw new TmdbError('network'); }
+      if (res.status === 401) throw new TmdbError('relayauth', 401);
+      if (res.status === 403) throw new TmdbError('relaydenied', 403);
+      if (res.status === 501) throw new TmdbError('gamesconfig', 501);
+      if (!res.ok) throw new TmdbError(res.status === 429 ? 'rate' : 'gameserror', res.status);
+      try { return await res.json(); } catch (e) { throw new TmdbError('invalid'); }
+    } finally {
+      igdbActive--;
+      const next = igdbWaiting.shift();
+      if (next) setTimeout(next, 260);
+    }
+  }
+  function igdb(endpoint, body) {
+    const k = endpoint + '|' + body;
+    const hit = igdbCache.get(k);
+    if (hit && Date.now() - hit.at < CACHE_TTL) return hit.promise;
+    const promise = gamesFetch('/igdb/' + endpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body })
+      .then((j) => { if (!Array.isArray(j)) throw new TmdbError('invalid'); return j; });
+    igdbCache.set(k, { at: Date.now(), promise });
+    promise.catch(() => igdbCache.delete(k));
+    return promise;
+  }
+  const remember = (list) => list.map((g) => { if (!state.cache.details.has(g.key)) state.cache.summaries.set(g.key, g); return g; });
+  const gameItem = (key) => state.cache.details.get(key) || state.cache.summaries.get(key) || state.data.metadata[key] || C.placeholderMeta(key);
+  function gamesGateHtml() {
+    if (!gamesRelay()) return emptyHtml('Version Jeux indisponible ici.', 'Elle passe par le relais Crazy Liste : ouvre la version en ligne du site (shaygheera.github.io/crazy-liste).');
+    if (!gamesReady()) return emptyHtml('Connexion requise.', 'Connecte-toi avec Google pour rechercher et suivre tes jeux.', { href: '#settings', label: 'Se connecter' });
+    return '';
+  }
+  const gameStatusBadge = (st, key) => statusBadge(st, key);
+  function gameCardHtml(item) {
+    const key = item.key, cover = C.igdbImage(item.coverId, 'cover_big');
+    const upcoming = !!item.date && item.date > state.today;
+    const kind = item.gameType && item.gameType !== 'Main Game' ? (C.GAME_TYPES_FR[item.gameType] || item.gameType) : '';
+    const plats = (item.platforms || []).slice(0, 3).join(', ') + ((item.platforms || []).length > 3 ? '…' : '');
+    return '<article class="card game-card" data-item-key="' + key + '"><div class="poster">' +
+        '<span class="poster-fallback">' + esc(item.title) + '</span>' + (cover ? '<img src="' + esc(cover) + '" alt="" loading="lazy" decoding="async">' : '') +
+        (item.voteAverage ? ratingHtml(item.voteAverage, 'Note IGDB') : '') + (kind ? '<span class="type-tag">' + esc(kind) + '</span>' : '') +
+        (upcoming ? '<span class="avail avail-upcoming">À venir · ' + esc(shortDate(item.date)) + '</span>' : '') + '</div>' +
+      '<div class="card-body"><h3 class="card-title"><a class="card-link" href="' + C.detailHash('game', item.id) + '">' + esc(item.title) + '</a></h3>' +
+        '<div class="card-meta"><span>' + esc(item.year || 'Date inconnue') + '</span>' + (plats ? '<span aria-hidden="true">·</span><span class="card-platforms">' + esc(plats) + '</span>' : '') + '</div>' +
+        '<div class="card-meta">' + gameStatusBadge(itemState(key).status, key) + '</div>' +
+        (item.overview ? '<p class="card-overview">' + esc(item.overview) + '</p>' : '') +
+        '<div class="card-actions">' + listButton('favorite', key) + listButton('watchlist', key) + '</div></div></article>';
+  }
+
+  /* ----- Accueil des jeux ----- */
+  function gHomeHtml() {
+    const gate = gamesGateHtml();
+    const head = '<div class="page-head"><div><h1>Jeux</h1><p>Sorties récentes, jeux attendus et incontournables, d’après IGDB. Clique sur une jaquette pour ouvrir sa fiche et suivre ta partie.</p></div></div>';
+    if (gate) return head + gate;
+    return head + C.gameHomeQueries(state.today).map((q) => '<section class="section" aria-labelledby="h-' + q.id + '"><div class="section-head"><h2 id="h-' + q.id + '">' + esc(q.title) + '</h2></div>' +
+      '<div class="rail" id="rail-' + q.id + '">' + gRailBody(q.id) + '</div></section>').join('') + igdbCredit();
+  }
+  const igdbCredit = () => '<p class="hint credit">Données des jeux : <a href="https://www.igdb.com" target="_blank" rel="noopener noreferrer">IGDB</a> (Twitch). Résumés en français : Steam, Wikipédia ou traduction automatique.</p>';
+  function gRailBody(id) {
+    const s = G.home[id];
+    if (!s || s.status === 'loading') return skeletonCards(6);
+    if (s.status === 'error') return errorHtml(s.error, 'g-home-retry', ' data-section="' + id + '"');
+    if (!s.items.length) return emptyHtml('Aucun jeu pour l’instant.', '');
+    return s.items.map(gameCardHtml).join('');
+  }
+  function loadGameHome(force) {
+    if (!gamesReady()) return;
+    for (const q of C.gameHomeQueries(state.today)) {
+      const cur = G.home[q.id];
+      if (!force && cur && cur.status !== 'error') continue;
+      G.home[q.id] = { status: 'loading' };
+      igdb('games', q.body).then((list) => { G.home[q.id] = { status: 'ready', items: remember(list.map(C.normalizeGame).filter(Boolean)) }; })
+        .catch((err) => { G.home[q.id] = { status: 'error', error: err }; })
+        .finally(() => { const el = document.getElementById('rail-' + q.id); if (el && state.route.name === 'g-home') el.innerHTML = gRailBody(q.id); });
+    }
+  }
+
+  /* ----- Recherche et découverte ----- */
+  const gSearchHash = (q, f) => C.buildHash('jeux/recherche', Object.assign(q ? { q } : {}, C.gameFiltersToParams(f)));
+  function startGameSearch(q, f, page) {
+    const s = G.search, token = ++s.token;
+    Object.assign(s, { q, f, status: 'loading', error: null });
+    if (page === 1) { s.items = []; s.page = 0; s.more = false; }
+    if (state.route.name === 'g-search' && page === 1) renderView();
+    igdb('games', C.gameQuery(q, f, page, state.today, 30)).then((list) => {
+      if (token !== s.token) return;
+      let items = list.map(C.normalizeGame).filter(Boolean);
+      if (q && f.sort && f.sort !== 'popular') items = C.sortResults(items, f.sort);
+      s.items = s.items.concat(remember(items).filter((x) => !s.items.some((y) => y.key === x.key)));
+      s.page = page; s.more = list.length >= 30; s.status = 'ready';
+    }).catch((err) => { if (token === s.token) { s.status = 'error'; s.error = err; } })
+      .finally(() => { if (token === s.token && state.route.name === 'g-search') renderView(); });
+  }
+  function gFilterSelect(name, label, options, current, change) {
+    return '<label class="filter"><span>' + label + '</span><select class="select" data-change="' + (change || 'g-filter') + '" data-filter="' + name + '">' +
+      options.map(([v, l]) => '<option value="' + v + '"' + (String(current) === String(v) ? ' selected' : '') + '>' + esc(l) + '</option>').join('') + '</select></label>';
+  }
+  function gYear(name, label, value, ph, change) {
+    return '<label class="filter filter-year"><span>' + label + '</span><input class="input" type="number" inputmode="numeric" min="1950" max="2100" step="1" placeholder="' + ph + '" value="' + value + '" data-change="' + (change || 'g-filter') + '" data-filter="' + name + '"></label>';
+  }
+  function gameFilterBar(f, change, withSort, extra) {
+    return '<div class="filters g-filters" role="group" aria-label="Filtres">' +
+      gFilterSelect('platform', 'Plateforme', [['', 'Toutes']].concat(C.GAME_PLATFORMS.map(([id, l]) => [String(id), l])), f.platform, change) +
+      gFilterSelect('genre', 'Genre', [['', 'Tous']].concat(C.GAME_GENRES.map(([id, l]) => [String(id), l]).sort((a, b) => a[1].localeCompare(b[1], 'fr'))), f.genre, change) +
+      gYear('from', 'Depuis l’année', f.from, '2000', change) + gYear('to', 'Jusqu’à l’année', f.to, String(new Date().getFullYear()), change) +
+      gFilterSelect('rating', 'Note IGDB', [['', 'Toutes'], ['6', '6 et plus'], ['7', '7 et plus'], ['8', '8 et plus'], ['9', '9 et plus']], f.rating, change) +
+      (withSort ? gFilterSelect('sort', 'Trier par', [['', 'Popularité'], ['rating', 'Mieux notés'], ['newest', 'Plus récents'], ['oldest', 'Plus anciens']], f.sort, change) : '') +
+      (extra || '') + '</div>';
+  }
+  function gSearchHtml() {
+    const gate = gamesGateHtml();
+    const s = G.search, f = s.f || C.parseGameFilters({});
+    const head = '<div class="page-head"><div><h1>' + (s.q ? 'Recherche « ' + esc(s.q) + ' »' : 'Découvrir des jeux') + '</h1><p>' + (s.q ? 'Résultats IGDB pour ce titre.' : 'Sans titre : parcours tout IGDB avec les filtres.') + '</p></div></div>';
+    if (gate) return head + gate;
+    const extra = '<label class="avail-toggle"><input type="checkbox" data-change="g-filter" data-filter="all"' + (f.all ? ' checked' : '') + '> Inclure DLC, extensions et compilations</label>' +
+      (C.hasGameRefinement(f) ? '<button type="button" class="btn btn-sm btn-ghost filter-reset" data-action="g-search-reset">Effacer les filtres</button>' : '');
+    let body;
+    if (s.status === 'error' && !s.items.length) body = errorHtml(s.error, 'g-search-retry');
+    else if (s.status === 'loading' && !s.items.length) body = '<div class="grid">' + skeletonCards(12) + '</div>';
+    else if (!s.items.length) body = emptyHtml('Aucun jeu trouvé.', s.q ? 'Vérifie l’orthographe ou essaie le titre anglais.' : 'Élargis les filtres.');
+    else body = '<div class="grid">' + s.items.map(gameCardHtml).join('') + '</div>' +
+      (s.more ? '<div class="more"><button type="button" class="btn" data-action="g-search-more"' + (s.status === 'loading' ? ' disabled' : '') + '>' + (s.status === 'loading' ? 'Chargement…' : 'Voir plus de jeux') + '</button></div>' : '');
+    return head + gameFilterBar(f, 'g-filter', true, extra) + body + igdbCredit();
+  }
+
+  /* ----- Fiche d'un jeu ----- */
+  async function loadGameDetail(route, force) {
+    const key = route.key, token = ++G.token;
+    if (!gamesReady()) return;
+    if (!force && state.cache.details.has(key)) { loadFrenchSummary(state.cache.details.get(key)); return; }
+    G.detail = { key, status: 'loading', error: null };
+    try {
+      const [list, ttb] = await Promise.all([igdb('games', 'fields ' + C.GAME_DETAIL_FIELDS + '; where id = ' + route.id + ';'),
+        igdb('game_time_to_beats', 'fields hastily,normally,completely,count; where game_id = ' + route.id + ';').catch(() => [])]);
+      if (!list.length) throw new TmdbError('notfound');
+      const d = C.normalizeGameDetail(Object.assign({}, list[0], { time_to_beat: ttb[0] || null }));
+      state.cache.details.set(key, d);
+      state.cache.summaries.set(key, d);
+      if (getTrack(key)) { state.data.metadata[key] = C.metaFromDetail(d, state.data.metadata[key]); persist(); }
+      G.detail = { key, status: 'ready', error: null };
+      for (const f of d.franchises.slice(0, 1)) loadFranchise(f.id);
+      loadFrenchSummary(d);
+    } catch (err) {
+      G.detail = { key, status: 'error', error: err };
+    }
+    if (token === G.token && state.route.name === 'g-detail' && state.route.key === key) renderView();
+  }
+  function loadFranchise(id) {
+    if (G.franchise.has(id)) return;
+    G.franchise.set(id, { status: 'loading', items: [] });
+    igdb('games', 'fields ' + C.GAME_CARD_FIELDS + '; where franchises = (' + id + ') & game_type = (0,8,9,10,11) & version_parent = null; sort first_release_date asc; limit 60;')
+      .then((list) => G.franchise.set(id, { status: 'ready', items: remember(list.map(C.normalizeGame).filter(Boolean)) }))
+      .catch(() => G.franchise.set(id, { status: 'error', items: [] }))
+      .finally(() => { const el = document.getElementById('g-franchise'); if (el && state.route.name === 'g-detail') el.outerHTML = franchiseHtml(state.cache.details.get(state.route.key)); });
+  }
+  function htmlToText(html) {
+    const doc = new DOMParser().parseFromString('<body>' + String(html || '') + '</body>', 'text/html');
+    return (doc.body.textContent || '').replace(/\s+/g, ' ').trim();
+  }
+  /* Résumé en français : Steam (texte de l'éditeur), sinon début de l'article Wikipédia (relié par le numéro IGDB dans Wikidata). */
+  async function loadFrenchSummary(d) {
+    if (!d || G.fr.has(d.key)) return;
+    G.fr.set(d.key, { status: 'loading' });
+    const done = (v) => { G.fr.set(d.key, v); const el = document.getElementById('g-summary'); if (el && state.route.key === d.key) el.outerHTML = summaryHtml(d); };
+    try {
+      if (d.steamId) {
+        const j = await gamesFetch('/steam/appdetails?appids=' + encodeURIComponent(d.steamId));
+        const text = htmlToText(j && j.short_description);
+        if (text.length >= 40) return done({ status: 'done', text, source: 'Steam' });
+      }
+    } catch (e) { /* Steam indisponible : on essaie Wikipédia */ }
+    try {
+      if (d.slug && /^[a-z0-9-]{1,200}$/.test(d.slug)) {
+        const q = 'SELECT ?title WHERE { ?item wdt:P5794 "' + d.slug + '" . ?article schema:about ?item ; schema:isPartOf <https://fr.wikipedia.org/> ; schema:name ?title . } LIMIT 1';
+        const j = await wikidataFetch(q);
+        const b = j && j.results && j.results.bindings && j.results.bindings[0];
+        const title = b && b.title && b.title.value;
+        if (title) {
+          const r = await fetch('https://fr.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title.replace(/ /g, '_')), { headers: { Accept: 'application/json' } });
+          const w = r.ok ? await r.json() : null;
+          const text = w && typeof w.extract === 'string' ? w.extract.trim() : '';
+          if (text.length >= 40) return done({ status: 'done', text, source: 'Wikipédia', url: 'https://fr.wikipedia.org/wiki/' + encodeURIComponent(title.replace(/ /g, '_')) });
+        }
+      }
+    } catch (e) { /* Wikipédia indisponible : texte anglais d'IGDB, avec traduction proposée */ }
+    done({ status: 'none' });
+  }
+  const canTranslate = () => typeof self !== 'undefined' && 'Translator' in self;
+  function summaryHtml(d) {
+    const fr = G.fr.get(d.key) || { status: 'loading' };
+    let body;
+    if (fr.status === 'done') body = '<p class="detail-overview">' + esc(fr.text) + '</p><p class="hint">Source : ' + (fr.url ? '<a href="' + esc(fr.url) + '" target="_blank" rel="noopener noreferrer">' + esc(fr.source) + '</a>' : esc(fr.source)) + (fr.source === 'traduction automatique' ? ' du résumé IGDB' : '') + '.</p>';
+    else if (fr.status === 'loading' && !d.overview) body = '<p class="hint" aria-busy="true">Recherche d’un résumé en français…</p>';
+    else if (d.overview) body = '<p class="detail-overview" lang="en">' + esc(d.overview) + '</p><p class="hint">' + (fr.status === 'loading' ? 'Recherche d’un résumé en français…' : 'Résumé IGDB en anglais (pas de texte français sur Steam ni Wikipédia).') + '</p>' +
+      (fr.status !== 'loading' && canTranslate() ? '<button type="button" class="btn btn-sm" data-action="g-translate" data-key="' + d.key + '">Traduire en français</button>' : '');
+    else body = '<p class="detail-overview">Pas de résumé pour ce jeu.</p>';
+    return '<div class="detail-summary" id="g-summary"><h2 class="kicker">Résumé</h2>' + body + '</div>';
+  }
+  const hoursText = (h) => (h ? String(h).replace('.', ',') + ' h' : '—');
+  function gameTrackHtml(key, d) {
+    const t = getTrack(key) || {};
+    const st = itemState(key).status;
+    const seg = '<div class="seg seg-lg" role="group" aria-label="Statut du jeu">' + C.GAME_STATUSES.map((s) =>
+      '<button type="button" data-action="game-status" data-key="' + key + '" data-status="' + s + '" aria-pressed="' + (getTrack(key) && t.trackingStatus === s) + '">' + C.GAME_STATUS_LABELS[s] + '</button>').join('') + '</div>';
+    const plats = [...new Set((d && d.platformNames && d.platformNames.length ? d.platformNames : (d && d.platforms) || []).concat(t.platform ? [t.platform] : []))];
+    const ratingOpts = [['', 'Pas de note']].concat(Array.from({ length: 19 }, (_, i) => { const v = 10 - i * 0.5; return [String(v), String(v).replace('.', ',') + ' / 10']; }));
+    const ttb = d && d.timeToBeat;
+    const progress = ttb && ttb.main && t.hours ? ' · tu en es à ' + Math.min(999, Math.round((t.hours / ttb.main) * 100)) + ' % de l’histoire principale' : '';
+    return '<div class="track-row"><span class="track-label">Mon suivi :</span>' + gameStatusBadge(st, key) + '</div>' + seg +
+      '<div class="g-fields">' +
+        '<label class="filter"><span>Ma plateforme</span><select class="select" data-change="game-field" data-field="platform" data-key="' + key + '"><option value="">Choisir…</option>' +
+          plats.map((p) => '<option' + (p === t.platform ? ' selected' : '') + '>' + esc(p) + '</option>').join('') + '</select></label>' +
+        '<label class="filter"><span>Temps de jeu (heures)</span><input class="input" type="text" inputmode="decimal" autocomplete="off" maxlength="8" value="' + (t.hours ? String(t.hours).replace('.', ',') : '') + '" placeholder="ex. 12,5" data-change="game-field" data-field="hours" data-key="' + key + '"></label>' +
+        '<label class="filter"><span>Ma note</span><select class="select" data-change="game-field" data-field="myRating" data-key="' + key + '">' +
+          ratingOpts.map(([v, l]) => '<option value="' + v + '"' + (String(t.myRating == null ? '' : t.myRating) === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label></div>' +
+      (t.hours ? '<p class="track-summary">' + hoursText(t.hours) + ' de jeu' + esc(progress) + '.</p>' : '') +
+      (getTrack(key) && C.isPersonal(getTrack(key)) ? '<div class="pacts"><button type="button" class="btn btn-sm btn-danger" data-action="game-remove" data-key="' + key + '">Retirer de ma liste</button></div>' : '');
+  }
+  function patchGameTrack(key) { const el = document.getElementById('g-track'); if (el && state.route.name === 'g-detail' && state.route.key === key) { const f = captureFocus(); el.innerHTML = gameTrackHtml(key, state.cache.details.get(key)); restoreFocus(f); } }
+  const SITE_NAMES = [[/steampowered\.com/, 'Steam'], [/gog\.com/, 'GOG'], [/epicgames\.com/, 'Epic Games Store'], [/playstation\.com/, 'PlayStation Store'], [/(xbox|microsoft)\.com/, 'Xbox / Microsoft Store'],
+    [/nintendo\.(com|fr|co\.jp)/, 'Nintendo eShop'], [/itch\.io/, 'itch.io'], [/apple\.com/, 'App Store'], [/play\.google\.com/, 'Google Play'], [/wikipedia\.org/, 'Wikipédia'],
+    [/(twitter|x)\.com/, 'X (Twitter)'], [/youtube\.com/, 'YouTube'], [/discord\.(gg|com)/, 'Discord'], [/reddit\.com/, 'Reddit'], [/twitch\.tv/, 'Twitch'], [/fandom\.com|wikia/, 'Wiki des fans']];
+  const STORES = ['Steam', 'GOG', 'Epic Games Store', 'PlayStation Store', 'Xbox / Microsoft Store', 'Nintendo eShop', 'itch.io', 'App Store', 'Google Play'];
+  function siteName(w) { const m = SITE_NAMES.find(([re]) => re.test(w.url)); return m ? m[1] : /official/i.test(w.kind) ? 'Site officiel' : (new URL(w.url)).hostname.replace(/^www\./, ''); }
+  function franchiseHtml(d) {
+    const f = d && d.franchises[0];
+    if (!f) return '<div id="g-franchise"></div>';
+    const s = G.franchise.get(f.id);
+    const items = s && s.items ? s.items.filter((x) => x.key !== d.key) : [];
+    if (s && s.status === 'ready' && !items.length) return '<div id="g-franchise"></div>';
+    return '<section class="section reco-section" id="g-franchise" aria-labelledby="g-franchise-title"><div class="section-head"><h2 id="g-franchise-title">Série « ' + esc(f.name) + ' »</h2><span class="hint">Dans l’ordre de sortie</span></div>' +
+      '<div class="rail">' + (!s || s.status === 'loading' ? skeletonCards(5) : items.map(gameCardHtml).join('')) + '</div></section>';
+  }
+  function relatedRail(id, title, list, note) {
+    return list && list.length ? '<section class="section reco-section" aria-labelledby="' + id + '"><div class="section-head"><h2 id="' + id + '">' + title + '</h2>' + (note ? '<span class="hint">' + note + '</span>' : '') + '</div><div class="rail">' + list.map(gameCardHtml).join('') + '</div></section>' : '';
+  }
+  function chipsHtml(label, list) { return list && list.length ? '<div class="g-facts-row"><span class="track-label">' + label + '</span><span class="detail-badges">' + list.map((x) => '<span class="chip">' + esc(x) + '</span>').join('') + '</span></div>' : ''; }
+  function gDetailHtml() {
+    const r = state.route, key = r.key;
+    const gate = gamesGateHtml();
+    if (gate) return gate;
+    const d = state.cache.details.get(key);
+    if (!d) {
+      if (G.detail.key === key && G.detail.status === 'error') return '<div class="page-head"><div><h1>Fiche indisponible</h1><p>Jeu IGDB n°' + r.id + '</p></div></div>' + errorHtml(G.detail.error, 'g-detail-retry');
+      return '<div class="detail-hero" aria-busy="true"><div class="detail-grid"><div class="skeleton" style="aspect-ratio:3/4"></div><div class="detail-info"><div class="skeleton" style="height:42px;width:60%"></div><div class="skeleton" style="height:200px"></div></div></div></div>';
+    }
+    const cover = C.igdbImage(d.coverId, 'cover_big'), backdrop = C.igdbImage(d.artworkIds[0] || d.screenshotIds[0], '1080p');
+    const kind = d.gameType && d.gameType !== 'Main Game' ? C.GAME_TYPES_FR[d.gameType] || d.gameType : 'Jeu';
+    const sub = [kind, d.date ? (d.date > state.today ? 'sortie prévue le ' : 'sorti le ') + C.formatDate(d.date) : 'date de sortie inconnue', d.status && d.status !== 'Released' ? C.GAME_STATUS_FR[d.status] || d.status : ''].filter(Boolean).join(' · ');
+    const ratings = (d.voteAverage ? '<span class="g-rating">' + ratingHtml(d.voteAverage, 'Note IGDB (joueurs et critiques)') + '<span>Note globale · ' + d.voteCount.toLocaleString('fr-FR') + ' avis</span></span>' : '<span class="hint">Pas encore de note IGDB.</span>') +
+      (d.criticRating ? '<span class="g-rating">' + ratingHtml(d.criticRating, 'Critiques') + '<span>Presse · ' + d.criticCount + ' critiques</span></span>' : '') +
+      (d.playerRating ? '<span class="g-rating">' + ratingHtml(d.playerRating, 'Joueurs IGDB') + '<span>Joueurs IGDB · ' + d.playerCount.toLocaleString('fr-FR') + '</span></span>' : '');
+    const ttb = d.timeToBeat;
+    const ttbHtml = ttb && (ttb.main || ttb.extra || ttb.full) ? '<section class="dcard" aria-label="Durée de jeu"><div class="dcard-head"><h2 class="kicker">Durée de jeu estimée</h2><span class="chip">' + ttb.count + ' joueur(s) IGDB</span></div><div class="dcols">' +
+      dcol('main', 'Histoire principale', hoursText(ttb.main)) + dcol('extra', 'Avec les à-côtés', hoursText(ttb.extra)) + dcol('full', 'Tout finir (100 %)', hoursText(ttb.full)) + '</div></section>' : '';
+    const firstBy = new Map();
+    for (const x of d.releases) if (!firstBy.has(x.platform) || (x.date && x.date < (firstBy.get(x.platform).date || '9999'))) firstBy.set(x.platform, x);
+    const releases = [...firstBy.values()].sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
+    const relHtml = releases.length ? '<section class="dcard" aria-label="Sorties par plateforme"><div class="dcard-head"><h2 class="kicker">Sorties par plateforme</h2></div><ul class="g-releases">' +
+      releases.map((x) => '<li><strong>' + esc(x.platform) + '</strong><span>' + esc(x.date ? C.formatDate(x.date) : x.human || 'Date inconnue') + (x.date && x.date > state.today ? ' · à venir' : '') + '</span></li>').join('') + '</ul></section>' : '';
+    const sites = d.websites.map((w) => ({ url: w.url, name: siteName(w) }));
+    const stores = sites.filter((w) => STORES.includes(w.name));
+    const others = sites.filter((w) => !STORES.includes(w.name));
+    if (d.steamId && !stores.some((w) => w.name === 'Steam')) stores.unshift({ url: 'https://store.steampowered.com/app/' + d.steamId, name: 'Steam' });
+    const link = (w) => '<a class="chip chip-link" href="' + esc(w.url) + '" target="_blank" rel="noopener noreferrer">' + esc(w.name) + ' ↗</a>';
+    const media = d.screenshotIds.map((id) => ['screenshot', id]).concat(d.artworkIds.map((id) => ['artwork', id]));
+    const gallery = media.length ? '<section class="gallery-section" aria-labelledby="g-gallery-title"><div class="gallery-head"><h2 id="g-gallery-title">Images</h2><span class="hint">' + media.length + ' capture(s) et illustration(s)</span></div><div class="gallery">' +
+      media.map(([kind, id], i) => '<button type="button" class="gallery-item" data-action="g-gallery" data-key="' + key + '" data-index="' + i + '" aria-label="Agrandir l’image ' + (i + 1) + '"><img src="' + esc(C.igdbImage(id, 'screenshot_big')) + '" alt="" loading="lazy" decoding="async"></button>').join('') + '</div></section>' : '';
+    const videos = d.videos.length ? '<div class="g-facts-row"><span class="track-label">Vidéos</span><span class="detail-badges">' + d.videos.map((v) => '<button type="button" class="chip chip-btn" data-action="g-video" data-key="' + key + '" data-video="' + esc(v.id) + '">' + ICON_PLAY + esc(v.name || 'Vidéo') + '</button>').join('') + '</span></div>' : '';
+    return '<section class="detail-hero">' + (backdrop ? '<img class="detail-backdrop" src="' + esc(backdrop) + '" alt="">' : '') +
+      '<div class="detail-grid"><div class="detail-side">' +
+        (cover ? '<button type="button" class="detail-poster poster poster-zoom" data-action="g-cover" data-key="' + key + '" aria-label="Agrandir la jaquette de ' + esc(d.title) + '"><span class="poster-fallback">' + esc(d.title) + '</span><img src="' + esc(cover) + '" alt=""></button>' : '<div class="detail-poster poster"><span class="poster-fallback">' + esc(d.title) + '</span></div>') +
+        '<div class="detail-meta">' + chipsHtml('Plateformes', d.platformNames.length ? d.platformNames : d.platforms) + chipsHtml('Genres', d.genres) + '</div></div>' +
+      '<div class="detail-info"><div class="detail-top"><div class="detail-titles"><h1>' + esc(d.title) + '</h1><p class="detail-sub">' + esc(sub) + '</p></div>' +
+        '<div class="detail-actions">' + (d.videos.length ? '<button type="button" class="btn btn-primary" data-action="g-video" data-key="' + key + '" data-video="' + esc(d.videos[0].id) + '">' + ICON_PLAY + 'Bande-annonce</button>' : '') + listButton('favorite', key, '') + listButton('watchlist', key, '') + '</div></div>' +
+        '<div class="g-ratings">' + ratings + '</div>' +
+        '<section class="dcard g-facts" aria-label="Fiche technique">' + chipsHtml('Développement', d.developers) + chipsHtml('Édition', d.publishers) + chipsHtml('Thèmes', d.themes) +
+          chipsHtml('Modes', d.modes) + chipsHtml('Vue', d.perspectives) + chipsHtml('Français', d.frenchSupport.map((x) => ({ Audio: 'voix', Subtitles: 'sous-titres', Interface: 'interface' })[x] || x)) +
+          chipsHtml('Âge', d.ageRatings.map((a) => a.org + ' ' + a.value)) + (d.parent ? '<div class="g-facts-row"><span class="track-label">Jeu de base</span><a href="' + C.detailHash('game', d.parent.id) + '">' + esc(d.parent.title) + '</a></div>' : '') + videos + '</section>' +
+        (stores.length ? '<div class="where"><div class="where-group"><span class="where-kind">Où l’acheter</span><span class="detail-badges">' + stores.map(link).join('') + '</span></div></div>' : '') +
+        '<div class="detail-body g-body">' + summaryHtml(d) + '<div class="track-box" id="g-track">' + gameTrackHtml(key, d) + '</div></div>' +
+        (d.storyline ? '<details class="g-story"><summary>Histoire (IGDB, en anglais)</summary><p lang="en">' + esc(d.storyline) + '</p></details>' : '') +
+      '</div></div></section>' +
+      '<div class="g-cards">' + ttbHtml + relHtml + '</div>' + gallery +
+      relatedRail('g-dlc', 'Extensions et DLC', d.expansions.concat(d.dlcs)) + relatedRail('g-remakes', 'Remakes et remasters', d.remakes.concat(d.remasters)) +
+      franchiseHtml(d) + relatedRail('g-similar', 'Jeux similaires', d.similar, 'Suggestions IGDB') +
+      (others.length || d.igdbUrl ? '<div class="g-links"><span class="track-label">Liens</span>' + others.map(link).join('') + (d.igdbUrl ? link({ url: d.igdbUrl, name: 'Fiche IGDB' }) : '') + '</div>' : '') + igdbCredit();
+  }
+
+  /* ----- Mes jeux : Bibliothèque, Favoris, Watchlist, En cours, À venir, Statistiques ----- */
+  const G_LIST_TITLES = { 'g-library': ['Mes jeux', 'Tous tes jeux suivis, favoris et watchlist.'], 'g-favorites': ['Jeux favoris', 'Les jeux que tu as mis en favori.'], 'g-watchlist': ['Watchlist jeux', 'Les jeux que tu veux faire plus tard.'] };
+  function gListTabs(name) {
+    return '<nav class="tabs" aria-label="Mes jeux">' + [['g-library', 'Bibliothèque'], ['g-favorites', 'Favoris'], ['g-watchlist', 'Watchlist'], ['g-stats', 'Statistiques']].map(([r, l]) =>
+      '<a href="' + C.GAME_PATHS[r] + '"' + (r === name ? ' aria-current="page"' : '') + '>' + l + '</a>').join('') + '</nav>';
+  }
+  function gListPageHtml(name) {
+    const p = state.route.params;
+    const f = C.parseGameFilters(p);
+    const status = C.isGameStatus(p.status) ? p.status : 'all';
+    const mine = typeof p.mine === 'string' ? p.mine.slice(0, 60) : '';
+    const list = name === 'g-library' ? 'all' : name === 'g-favorites' ? 'favorites' : 'watchlist';
+    const all = C.computeLibrary(gamesData(), { list, sort: state.data.preferences.librarySort });
+    const keep = (e) => C.matchesGameFilters(Object.assign({}, e.meta, { type: 'game' }), f) && (!mine || e.track.platform === mine);
+    const base = all.filter(keep);
+    const rows = base.filter((e) => status === 'all' || e.status === status);
+    const sorted = f.sort ? C.sortResults(rows.map((e) => Object.assign({}, e.meta, { _e: e })), f.sort).map((x) => x._e) : rows;
+    const count = (st) => (st === 'all' ? base.length : base.filter((e) => e.status === st).length);
+    const link = (o) => C.buildHash('jeux/' + (GAME_PATHS_SHORT[name]), Object.assign({}, C.gameFiltersToParams(f), mine ? { mine } : {}, o));
+    const chips = [['all', 'Tous']].concat(C.GAME_STATUSES.map((s) => [s, C.GAME_STATUS_LABELS[s]])).map(([v, l]) =>
+      '<a class="chip chip-btn" href="' + link(v === 'all' ? {} : { status: v }) + '" aria-pressed="' + (status === v) + '">' + l + ' (' + count(v) + ')</a>').join('');
+    const myPlatforms = [...new Set(all.map((e) => e.track.platform).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+    const extra = (myPlatforms.length ? gFilterSelect('mine', 'Ma plateforme', [['', 'Toutes']].concat(myPlatforms.map((x) => [x, x])), mine, 'g-list-filter') : '') +
+      (C.hasGameRefinement(f) || mine ? '<a class="btn btn-sm btn-ghost filter-reset" href="' + C.GAME_PATHS[name] + '">Effacer les filtres</a>' : '');
+    const empty = !all.length ? emptyHtml(name === 'g-favorites' ? 'Aucun jeu favori pour l’instant.' : name === 'g-watchlist' ? 'Ta watchlist de jeux est vide.' : 'Aucun jeu suivi pour l’instant.', 'Cherche un jeu et utilise les boutons de sa fiche ou de sa jaquette.', { href: '#jeux', label: 'Explorer les jeux' })
+      : !sorted.length ? emptyHtml('Aucun jeu ne correspond à ces filtres.', 'Change ou efface les filtres pour voir plus de jeux.') : '';
+    return gListTabs(name) + '<div class="page-head"><div><h1>' + G_LIST_TITLES[name][0] + '</h1><p>' + G_LIST_TITLES[name][1] + '</p></div><p class="hint">' + sorted.length + ' affiché(s) sur ' + all.length + '</p></div>' +
+      '<div class="toolbar"><div class="row" role="group" aria-label="Filtrer par statut">' + chips + '</div></div>' +
+      (all.length ? gameFilterBar(f, 'g-list-filter', true, extra) : '') + (empty || '<div class="grid">' + sorted.map((e) => gameCardHtml(Object.assign({}, e.meta, { key: e.key }))).join('') + '</div>');
+  }
+  const GAME_PATHS_SHORT = { 'g-library': 'liste', 'g-favorites': 'favoris', 'g-watchlist': 'watchlist' };
+  function gameRowHtml(e, sub) {
+    const m = e.meta, cover = C.igdbImage(m.coverId, 'cover_small');
+    return '<li><a class="resume-row" href="' + C.detailHash('game', e.id) + '"><span class="resume-thumb"><span class="poster-fallback">' + esc(m.title) + '</span>' + (cover ? '<img src="' + esc(cover) + '" alt="" loading="lazy">' : '') + '</span>' +
+      '<span class="resume-text"><span class="resume-title">' + esc(m.title) + '</span><span class="resume-sub">' + esc(sub) + '</span></span></a></li>';
+  }
+  function gameResumeSub(e) {
+    const t = e.track, ttb = e.meta.timeToBeat;
+    return [t.platform, t.hours ? hoursText(t.hours) + (ttb && ttb.main ? ' sur ~' + hoursText(ttb.main) : '') : 'pas encore d’heures notées'].filter(Boolean).join(' · ');
+  }
+  function gResumeHtml() {
+    const list = C.computeResume(gamesData(), 50);
+    return '<div class="page-head"><div><h1>Jeux en cours</h1><p>Les jeux que tu as marqués « En cours », du plus récemment joué au plus ancien.</p></div></div>' +
+      (list.length ? '<ol class="resume-list resume-page">' + list.map((e) => gameRowHtml(e, gameResumeSub(e))).join('') + '</ol>' : emptyHtml('Aucun jeu en cours.', 'Marque un jeu « En cours » sur sa fiche pour le retrouver ici.', { href: '#jeux', label: 'Explorer les jeux' }));
+  }
+  function gAgendaHtml() {
+    const today = state.today;
+    const entries = C.personalEntries(gamesData()).filter((e) => e.status !== 'seen' && e.status !== 'dropped' && (!e.meta.date || e.meta.date > today))
+      .map((e) => ({ e, date: e.meta.date || '' })).sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
+    const groups = C.agendaGroups(entries, today);
+    return '<div class="page-head"><div><h1>Jeux à venir</h1><p>Les sorties des jeux de ta liste qui ne sont pas encore sortis.</p></div></div>' +
+      (groups.length ? groups.map((g) => '<section class="agenda-group"><h2>' + esc(g.label) + ' <span class="count">' + g.items.length + '</span></h2><ol class="resume-list">' +
+        g.items.map(({ e, date }) => gameRowHtml(e, (date ? whenHtmlText(date) : 'Date non annoncée') + ((e.meta.platforms || []).length ? ' · ' + e.meta.platforms.slice(0, 4).join(', ') : ''))).join('') + '</ol></section>').join('')
+        : emptyHtml('Aucune sortie à venir dans ta liste.', 'Ajoute des jeux pas encore sortis à ta watchlist pour les voir ici.', { href: '#jeux', label: 'Voir les jeux attendus' }));
+  }
+  const whenHtmlText = (date) => htmlToText(whenHtml(date));
+  function gStatsHtml() {
+    const s = C.computeGameStats(state.data, state.today);
+    const bars = (rows, total) => rows.length ? '<ul class="bars">' + rows.map(([l, v]) => '<li><span>' + esc(l) + '</span><span class="bar-track"><span class="bar-fill" style="width:' + Math.round((v / Math.max(1, total)) * 100) + '%"></span></span><span class="bar-value">' + v + '</span></li>').join('') + '</ul>' : '<p class="hint">Pas encore de données.</p>';
+    const max = Math.max(1, ...s.months.map((m) => m.count));
+    return gListTabs('g-stats') + '<div class="page-head"><div><h1>Statistiques jeux</h1><p>Ton temps de jeu, tes jeux terminés et tes préférences.</p></div></div>' +
+      '<div class="insight-tiles">' + [[s.seen, 'Terminés'], [s.progress, 'En cours'], [s.todo, 'À jouer'], [s.dropped, 'Abandonnés'], [hoursText(s.hours), 'Temps de jeu noté'], [s.averageRating ? String(s.averageRating).replace('.', ',') + ' / 10' : '—', 'Ta note moyenne (' + s.rated + ')']]
+        .map(([v, l]) => '<div class="insight"><strong>' + v + '</strong><span>' + l + '</span></div>').join('') + '</div>' +
+      '<div class="insight-grid"><section class="panel"><h2>Plateformes</h2>' + bars(s.topPlatforms, s.total) + '</section><section class="panel"><h2>Genres</h2>' + bars(s.topGenres, s.total) + '</section>' +
+      '<section class="panel"><h2>Jeux terminés par mois</h2><div class="month-chart">' + s.months.map((m) => '<div class="month"><span class="month-value">' + (m.count || '') + '</span><span class="month-bar"><span style="height:' + Math.round((m.count / max) * 100) + '%"></span></span><span class="month-label">' + m.label + '</span></div>').join('') + '</div></section></div>';
+  }
+
+  /* ----- Actions ----- */
+  Object.assign(actions, {
+    'g-home-retry'() { loadGameHome(true); renderView(); },
+    'g-search-retry'() { const s = G.search; startGameSearch(s.q || '', s.f || C.parseGameFilters({}), Math.max(1, s.page + (s.items.length ? 1 : 0))); },
+    'g-search-more'() { const s = G.search; if (s.status !== 'loading') startGameSearch(s.q || '', s.f, s.page + 1); },
+    'g-search-reset'() { navigate(gSearchHash(G.search.q || '', C.parseGameFilters({})), true); },
+    'g-detail-retry'() { loadGameDetail(state.route, true); renderView(); },
+    'game-status'(el) {
+      const key = el.dataset.key, cur = getTrack(key);
+      const next = cur && cur.trackingStatus === el.dataset.status ? null : el.dataset.status;
+      commit(key, (t) => (next ? C.setGameStatus(t, next, activityStamp()) : Object.assign(C.cloneTrack(t), { trackingStatus: null, inLibrary: !!(t.platform || t.hours || t.myRating) })));
+    },
+    'game-remove'(el) {
+      const key = el.dataset.key;
+      commit(key, (t) => Object.assign(C.emptyTrack('game', C.parseKey(key).id), { addedAt: 0 }), { undo: '« ' + itemTitle(key) + ' » retiré de ta liste de jeux.' });
+    },
+    async 'g-translate'(el) {
+      const d = state.cache.details.get(el.dataset.key);
+      if (!d || !canTranslate()) return;
+      el.disabled = true; el.textContent = 'Traduction…';
+      try {
+        const tr = await self.Translator.create({ sourceLanguage: 'en', targetLanguage: 'fr' });
+        const text = await tr.translate(d.overview);
+        G.fr.set(d.key, { status: 'done', text: String(text || '').trim(), source: 'traduction automatique' });
+      } catch (e) { toast('Traduction impossible dans ce navigateur pour le moment.', 'error'); }
+      const box = document.getElementById('g-summary'); if (box) box.outerHTML = summaryHtml(d);
+    },
+    'g-gallery'(el) {
+      const d = state.cache.details.get(el.dataset.key);
+      if (!d) return;
+      const ids = d.screenshotIds.concat(d.artworkIds);
+      openLightbox(ids.map((id) => C.igdbImage(id, '1080p')), Number(el.dataset.index) || 0, d.title);
+    },
+    'g-cover'(el) { const d = state.cache.details.get(el.dataset.key); if (d && d.coverId) openLightbox([C.igdbImage(d.coverId, '1080p')], 0, 'Jaquette · ' + d.title); },
+    'g-video'(el) {
+      const d = state.cache.details.get(el.dataset.key);
+      if (!d || !/^[\w-]{6,20}$/.test(el.dataset.video || '')) return;
+      const v = d.videos.find((x) => x.id === el.dataset.video) || { id: el.dataset.video, name: 'Vidéo' };
+      openYoutube(v.id, (v.name || 'Vidéo') + ' · ' + d.title, 'Vidéo YouTube proposée par IGDB. ');
+    }
+  });
 
   /* ===== Événements (délégation) ===== */
   document.addEventListener('click', (e) => {
@@ -5607,6 +6157,26 @@ body { font-size: 15px; letter-spacing: -.003em; }
       navigate(searchHash(state.ui.search.q, f), true);
       return;
     }
+    if (el.dataset.change === 'g-filter') {
+      const cur = Object.assign({}, G.search.f || C.parseGameFilters({}));
+      cur[el.dataset.filter] = el.type === 'checkbox' ? (el.checked ? '1' : '') : el.value.trim();
+      navigate(gSearchHash(G.search.q || '', C.parseGameFilters(cur)), true);
+      return;
+    }
+    if (el.dataset.change === 'g-list-filter') {
+      const p = Object.assign({}, state.route.params);
+      const v = el.value.trim();
+      if (el.dataset.filter === 'sort' || v) p[el.dataset.filter] = v; else delete p[el.dataset.filter];
+      const f = C.parseGameFilters(p);
+      const keep = Object.assign(C.gameFiltersToParams(f), C.isGameStatus(p.status) ? { status: p.status } : {}, p.mine ? { mine: p.mine } : {});
+      navigate(C.buildHash(C.GAME_PATHS[state.route.name].slice(1), keep), true);
+      return;
+    }
+    if (el.dataset.change === 'game-field') {
+      const key = el.dataset.key, field = el.dataset.field;
+      commit(key, (t) => C.setGameDetails(t, { [field]: el.value }, activityStamp()));
+      return;
+    }
     if (el.dataset.change === 'lib-filter') {
       const name = state.route.name, k = el.dataset.filter, v = el.value.trim();
       if (k === 'sort') { state.data.preferences.librarySort = v; persist(); renderView(); return; }
@@ -5623,6 +6193,7 @@ body { font-size: 15px; letter-spacing: -.003em; }
   const searchInput = byId('search-input');
   function submitSearch() {
     const q = searchInput.value.trim();
+    if (state.universe === 'games') { navigate(gSearchHash(q, G.search.f || C.parseGameFilters({})), state.route.name === 'g-search'); return; }
     navigate(searchHash(q, state.ui.search.filters), state.route.name === 'search');
   }
   byId('search-form').addEventListener('submit', (e) => { e.preventDefault(); clearTimeout(searchTimer); submitSearch(); });
@@ -5676,6 +6247,8 @@ body { font-size: 15px; letter-spacing: -.003em; }
   for (const t of Object.values(state.data.tracking)) if (t.lastActivityAt > lastStamp) lastStamp = t.lastActivityAt;
   applyTheme();
   renderBanners();
+  state.universe = null;
+  if (!location.hash && state.data.preferences.universe === 'games') history.replaceState(null, '', '#jeux'); // rouvre le dernier univers utilisé
   handleRoute();
   renderChrome();
   refreshStaleMetadata();

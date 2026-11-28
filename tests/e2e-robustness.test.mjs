@@ -277,7 +277,7 @@ describe('Affichage', () => {
     const { page, errors, context } = await openApp(browser, { viewport: { width: 375, height: 812 } });
     await page.waitForSelector('#rail-trending .card');
     assert.ok(await page.locator('.bottom-nav').isVisible());
-    assert.equal(await page.locator('.sidebar nav.nav').isVisible(), false, 'menu de gauche remplacé par la barre du bas');
+    assert.equal(await page.locator('.sidebar nav.nav-video').isVisible(), false, 'menu de gauche remplacé par la barre du bas');
     assert.ok(await page.locator('#stats-panel').isVisible(), 'statistiques et Reprendre sous le contenu');
     assert.ok(await noOverflow(page), 'accueil');
     await shot(page, 'mobile-accueil');

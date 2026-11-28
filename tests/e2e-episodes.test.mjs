@@ -124,7 +124,7 @@ describe('Menu de gauche (refonte 01c)', () => {
     assert.equal(await page.locator('.sidebar #stats-panel').count(), 1);
     assert.equal(await page.locator('.sidebar #resume-panel-list').count(), 1);
     assert.equal(await page.locator('.side-panel').count(), 0);
-    assert.deepEqual(await page.locator('.sidebar .nav-group').allTextContents(), ['Découvrir', 'Mon suivi']);
+    assert.deepEqual(await page.locator('.sidebar .nav-video .nav-group').allTextContents(), ['Découvrir', 'Mon suivi']);
     const main = await page.locator('.main-col').boundingBox();
     assert.ok(main.x + main.width >= 1430, 'la fiche va jusqu’au bord droit');
     assert.equal(await page.evaluate(() => getComputedStyle(document.body).fontFamily.split(',')[0].replace(/"/g, '')), 'Geist');
@@ -137,7 +137,7 @@ describe('Menu de gauche (refonte 01c)', () => {
     const { page, errors, context } = await openApp(browser, { hash: '#home', viewport: { width: 390, height: 844 } });
     await page.waitForSelector('.card');
     assert.ok(await page.locator('#stats-panel').isVisible());
-    assert.equal(await page.locator('.sidebar nav.nav').isVisible(), false, 'la navigation passe dans la barre du bas');
+    assert.equal(await page.locator('.sidebar nav.nav-video').isVisible(), false, 'la navigation passe dans la barre du bas');
     assert.ok(await page.locator('.bottom-nav').isVisible());
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
     assert.deepEqual(await page.$$eval('.card-actions .btn', (els) => els.filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent)), [], 'le texte des boutons Favori / Watchlist ne dépasse pas');

@@ -836,7 +836,7 @@ body { font-size: 15px; letter-spacing: -.003em; }
   /* ---------- Clés, échappement, formats ---------- */
   function itemKey(type, id) { return type + '-' + id; }
   function parseKey(key) {
-    const m = /^(movie|tv)-(\d{1,10})$/.exec(String(key));
+    const m = /^(movie|tv|game)-(\d{1,10})$/.exec(String(key));
     if (!m) return null;
     const id = Number(m[2]);
     return id > 0 ? { type: m[1], id, key: itemKey(m[1], id) } : null;
@@ -1085,10 +1085,19 @@ body { font-size: 15px; letter-spacing: -.003em; }
   /* ---------- Métadonnées conservées pour les contenus personnels ---------- */
   function placeholderMeta(key) {
     const pk = parseKey(key);
-    return pk ? { key: pk.key, type: pk.type, id: pk.id, title: 'Contenu TMDB n°' + pk.id, year: '', date: '', overview: '', posterPath: null,
+    return pk ? { key: pk.key, type: pk.type, id: pk.id, title: (pk.type === 'game' ? 'Jeu IGDB n°' : 'Contenu TMDB n°') + pk.id, year: '', date: '', overview: '', posterPath: null,
       backdropPath: null, voteAverage: 0, originalLanguage: '', genreIds: [], placeholder: true } : null;
   }
   function metaFromSummary(s, prev) {
+    if (s.type === 'game') { // jeu : couverture IGDB, plateformes, genres en français
+      const g = { key: s.key, type: 'game', id: s.id, title: s.title, originalTitle: '', year: s.year || '', date: s.date || '', overview: str(s.overview, 600),
+        posterPath: null, backdropPath: null, coverId: s.coverId || null, voteAverage: num(s.voteAverage), originalLanguage: '', genreIds: (s.genreIds || []).slice(0, 12),
+        genres: (s.genres || []).slice(0, 6), platformIds: (s.platformIds || []).slice(0, 30), platforms: (s.platforms || []).slice(0, 30) };
+      if (s.gameType) g.gameType = s.gameType;
+      if (s.timeToBeat && s.timeToBeat.main) g.timeToBeat = Object.assign({}, s.timeToBeat);
+      else if (prev && prev.timeToBeat) g.timeToBeat = Object.assign({}, prev.timeToBeat);
+      return g;
+    }
     const m = { key: s.key, type: s.type, id: s.id, title: s.title, originalTitle: s.originalTitle || '', year: s.year || '', date: s.date || '',
       overview: str(s.overview, 600), posterPath: s.posterPath || null, backdropPath: s.backdropPath || null, voteAverage: num(s.voteAverage),
       originalLanguage: s.originalLanguage || '', genreIds: (s.genreIds || []).slice(0, 12) };
@@ -1109,6 +1118,7 @@ body { font-size: 15px; letter-spacing: -.003em; }
     });
   }
   function metaFromDetail(d, prev) {
+    if (d.type === 'game') return metaFromSummary(d, prev);
     const m = metaFromSummary(d, null);
     m.productionStatus = d.productionStatus || '';
     m.genres = (d.genres || []).slice(0, 6);
@@ -1191,6 +1201,7 @@ body { font-size: 15px; letter-spacing: -.003em; }
     return { status, known, complete, seasons, specials, seenEpisodes, totalEpisodes, intentOnly: intent && !activity && !complete };
   }
   function computeItemState(type, meta, track) {
+    if (type === 'game') return { status: track && isGameStatus(track.trackingStatus) ? track.trackingStatus : 'todo' };
     if (type === 'movie') return { status: track && isStatus(track.trackingStatus) ? track.trackingStatus : 'todo' };
     return computeShowState(meta, track);
   }
@@ -2160,6 +2171,212 @@ body { font-size: 15px; letter-spacing: -.003em; }
     return sort && sort !== 'popular' ? sortResults(out, sort) : out;
   }
 
+
+  /* ===================== Jeux vidéo (IGDB, par le relais) =====================
+     Statuts propres aux jeux, conversion des réponses IGDB, requêtes de recherche et de découverte, filtres. */
+  const GAME_STATUSES = Object.freeze(['todo', 'progress', 'seen', 'dropped']);
+  const GAME_STATUS_LABELS = Object.freeze({ todo: 'À jouer', progress: 'En cours', seen: 'Terminé', dropped: 'Abandonné' });
+  const isGameStatus = (s) => GAME_STATUSES.includes(s);
+  const IGDB_IMG = 'https://images.igdb.com/igdb/image/upload/';
+  function igdbImage(id, size) { return typeof id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(id) ? IGDB_IMG + 't_' + (size || 'cover_big') + '/' + id + '.jpg' : null; }
+  /* Genres IGDB (numéros stables) avec leur nom français. */
+  const GAME_GENRES = [[31, 'Aventure'], [12, 'Jeu de rôle (RPG)'], [5, 'Tir'], [8, 'Plateforme'], [9, 'Réflexion'], [10, 'Course'], [14, 'Sport'], [15, 'Stratégie'],
+    [11, 'Stratégie en temps réel'], [16, 'Tour par tour'], [24, 'Tactique'], [13, 'Simulation'], [4, 'Combat'], [25, 'Beat them all'], [7, 'Musique'],
+    [2, 'Point & click'], [34, 'Visual novel'], [33, 'Arcade'], [32, 'Indépendant'], [35, 'Cartes et plateau'], [36, 'MOBA'], [26, 'Quiz'], [30, 'Flipper']];
+  const GAME_THEMES_FR = { action: 'Action', fantasy: 'Fantastique', 'science-fiction': 'Science-fiction', horror: 'Horreur', thriller: 'Thriller', survival: 'Survie',
+    historical: 'Historique', stealth: 'Infiltration', comedy: 'Comédie', business: 'Gestion', drama: 'Drame', 'non-fiction': 'Non-fiction', sandbox: 'Bac à sable',
+    educational: 'Éducatif', kids: 'Enfants', 'open-world': 'Monde ouvert', warfare: 'Guerre', party: 'Party game', '4x-explore-expand-exploit-and-exterminate': '4X',
+    erotic: 'Érotique', mystery: 'Mystère', romance: 'Romance' };
+  const GAME_MODES_FR = { 'single-player': 'Solo', multiplayer: 'Multijoueur', 'co-operative': 'Coopération', 'split-screen': 'Écran partagé',
+    'massively-multiplayer-online-mmo': 'MMO', 'battle-royale': 'Battle royale' };
+  const PERSPECTIVES_FR = { 'first-person': 'Vue à la première personne', 'third-person': 'Vue à la troisième personne', 'bird-view-slash-isometric': 'Vue isométrique',
+    'side-view': 'Vue de côté', text: 'Textuel', auditory: 'Audio', 'virtual-reality': 'Réalité virtuelle' };
+  /* Plateformes proposées dans les filtres (numéros IGDB). */
+  const GAME_PLATFORMS = [[6, 'PC'], [167, 'PlayStation 5'], [48, 'PlayStation 4'], [169, 'Xbox Series X|S'], [49, 'Xbox One'], [130, 'Nintendo Switch'],
+    [14, 'Mac'], [3, 'Linux'], [34, 'Android'], [39, 'iOS'], [9, 'PlayStation 3'], [12, 'Xbox 360'], [41, 'Wii U'], [37, 'Nintendo 3DS'], [46, 'PlayStation Vita']];
+  const GAME_TYPES_FR = { 'Main Game': 'Jeu', 'DLC': 'Contenu téléchargeable (DLC)', 'Expansion': 'Extension', 'Bundle': 'Compilation', 'Standalone Expansion': 'Extension autonome',
+    'Mod': 'Mod', 'Episode': 'Épisode', 'Season': 'Saison', 'Remake': 'Remake', 'Remaster': 'Remaster', 'Expanded Game': 'Édition enrichie', 'Port': 'Portage', 'Fork': 'Variante', 'Pack': 'Pack', 'Update': 'Mise à jour' };
+  const GAME_STATUS_FR = { Released: 'Sorti', Alpha: 'Alpha', Beta: 'Bêta', 'Early Access': 'Accès anticipé', Offline: 'Hors ligne', Cancelled: 'Annulé', Rumored: 'Rumeur', Delisted: 'Retiré de la vente' };
+  const isoFromUnix = (t) => (Number.isFinite(t) && t > 0 && t < 4102444800 ? new Date(t * 1000).toISOString().slice(0, 10) : '');
+  const names = (arr, max) => (Array.isArray(arr) ? arr : []).filter((x) => isObj(x) && typeof x.name === 'string').map((x) => str(x.name, 120)).slice(0, max || 12);
+  const imageIds = (arr, max) => (Array.isArray(arr) ? arr : []).map((x) => (isObj(x) ? x.image_id : null)).filter((x) => typeof x === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(x)).slice(0, max || 12);
+  /* Résumé d'un jeu (cartes, listes) : même forme que les films et séries, plus les champs propres aux jeux. */
+  function normalizeGame(raw) {
+    if (!isObj(raw) || !Number.isInteger(raw.id) || raw.id <= 0) return null;
+    const date = isoFromUnix(raw.first_release_date);
+    const genres = (Array.isArray(raw.genres) ? raw.genres : []).filter(isObj);
+    return {
+      key: itemKey('game', raw.id), type: 'game', id: raw.id, title: str(raw.name, 300) || 'Jeu IGDB n°' + raw.id, originalTitle: '', date, year: yearOf(date),
+      overview: str(raw.summary, 1500), coverId: imageIds([raw.cover])[0] || null, posterPath: null, backdropPath: null,
+      voteAverage: Math.round(Math.max(0, Math.min(100, num(raw.total_rating))) ) / 10, voteCount: num(raw.total_rating_count),
+      genreIds: genres.map((g) => g.id).filter(Number.isInteger).slice(0, 12),
+      genres: genres.map((g) => (GAME_GENRES.find(([id]) => id === g.id) || [0, str(g.name, 60)])[1]).filter(Boolean).slice(0, 6),
+      platformIds: (Array.isArray(raw.platforms) ? raw.platforms : []).map((x) => (isObj(x) ? x.id : x)).filter(Number.isInteger).slice(0, 30),
+      platforms: (Array.isArray(raw.platforms) ? raw.platforms : []).filter(isObj).map((x) => str(x.abbreviation || x.name, 40)).filter(Boolean).slice(0, 30),
+      gameType: isObj(raw.game_type) ? str(raw.game_type.type, 40) : '', originalLanguage: '', hypes: num(raw.hypes)
+    };
+  }
+  /* Fiche complète d'un jeu. */
+  function normalizeGameDetail(raw) {
+    const g = normalizeGame(raw);
+    if (!g) return null;
+    const companies = (Array.isArray(raw.involved_companies) ? raw.involved_companies : []).filter((c) => isObj(c) && isObj(c.company) && typeof c.company.name === 'string');
+    const related = (arr, max) => (Array.isArray(arr) ? arr : []).map(normalizeGame).filter(Boolean).slice(0, max || 20);
+    const ext = (Array.isArray(raw.external_games) ? raw.external_games : []).filter(isObj);
+    const steam = ext.find((e) => (e.category === 1 || e.external_game_source === 1 || (isObj(e.external_game_source) && e.external_game_source.id === 1)) && /^\d{1,9}$/.test(String(e.uid || '')));
+    const sites = (Array.isArray(raw.websites) ? raw.websites : []).filter((w) => isObj(w) && /^https:\/\//.test(w.url || ''));
+    const regionOf = (r) => (isObj(r.release_region) ? str(r.release_region.region, 20) : '');
+    const releases = (Array.isArray(raw.release_dates) ? raw.release_dates : []).filter(isObj).map((r) => ({
+      date: isoFromUnix(r.date), human: str(r.human, 40), platform: isObj(r.platform) ? str(r.platform.abbreviation || r.platform.name, 40) : '', region: regionOf(r)
+    })).filter((r) => r.platform).sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
+    const ttb = isObj(raw.time_to_beat) ? raw.time_to_beat : null;
+    const hours = (v) => (Number.isFinite(v) && v > 0 ? Math.round(v / 1800) / 2 : 0); // secondes -> heures, au demi-heure
+    const ages = (Array.isArray(raw.age_ratings) ? raw.age_ratings : []).filter(isObj).map((a) => {
+      const org = isObj(a.organization) ? str(a.organization.name, 20) : a.category === 2 ? 'PEGI' : a.category === 1 ? 'ESRB' : '';
+      const val = isObj(a.rating_category) ? str(a.rating_category.rating, 20) : '';
+      return org && val ? { org, value: val } : null;
+    }).filter(Boolean);
+    const langs = (Array.isArray(raw.language_supports) ? raw.language_supports : []).filter(isObj);
+    const frSupport = langs.filter((l) => isObj(l.language) && /^fr/i.test(str(l.language.locale, 10))).map((l) => (isObj(l.language_support_type) ? str(l.language_support_type.name, 30) : '')).filter(Boolean);
+    return Object.assign(g, {
+      storyline: str(raw.storyline, 3000), slug: str(raw.slug, 200), igdbUrl: /^https:\/\/www\.igdb\.com\//.test(raw.url || '') ? raw.url : '',
+      artworkIds: imageIds(raw.artworks, 10), screenshotIds: imageIds(raw.screenshots, 12),
+      videos: (Array.isArray(raw.videos) ? raw.videos : []).filter((v) => isObj(v) && /^[\w-]{6,20}$/.test(v.video_id || '')).map((v) => ({ id: v.video_id, name: str(v.name, 80) })).slice(0, 6),
+      platformNames: names(raw.platforms, 30), themes: (Array.isArray(raw.themes) ? raw.themes : []).filter(isObj).map((t) => GAME_THEMES_FR[t.slug] || str(t.name, 60)).slice(0, 10),
+      modes: (Array.isArray(raw.game_modes) ? raw.game_modes : []).filter(isObj).map((m) => GAME_MODES_FR[m.slug] || str(m.name, 60)).slice(0, 8),
+      perspectives: (Array.isArray(raw.player_perspectives) ? raw.player_perspectives : []).filter(isObj).map((m) => PERSPECTIVES_FR[m.slug] || str(m.name, 60)).slice(0, 6),
+      developers: companies.filter((c) => c.developer).map((c) => str(c.company.name, 120)).slice(0, 6),
+      publishers: companies.filter((c) => c.publisher).map((c) => str(c.company.name, 120)).slice(0, 6),
+      franchises: (Array.isArray(raw.franchises) ? raw.franchises : []).filter((f) => isObj(f) && Number.isInteger(f.id)).map((f) => ({ id: f.id, name: str(f.name, 120) })).slice(0, 4),
+      collections: (Array.isArray(raw.collections) ? raw.collections : []).filter((f) => isObj(f) && Number.isInteger(f.id)).map((f) => ({ id: f.id, name: str(f.name, 120) })).slice(0, 4),
+      criticRating: Math.round(Math.max(0, Math.min(100, num(raw.aggregated_rating)))) / 10, criticCount: num(raw.aggregated_rating_count),
+      playerRating: Math.round(Math.max(0, Math.min(100, num(raw.rating)))) / 10, playerCount: num(raw.rating_count),
+      status: isObj(raw.game_status) ? str(raw.game_status.status, 40) : '', steamId: steam ? String(steam.uid) : '',
+      websites: sites.map((w) => ({ url: w.url, kind: isObj(w.type) ? str(w.type.type, 40) : '' })).slice(0, 12),
+      releases, ageRatings: ages, frenchSupport: [...new Set(frSupport)],
+      timeToBeat: ttb ? { main: hours(ttb.hastily), extra: hours(ttb.normally), full: hours(ttb.completely), count: num(ttb.count) } : null,
+      dlcs: related(raw.dlcs), expansions: related(raw.expansions), remakes: related(raw.remakes), remasters: related(raw.remasters),
+      parent: normalizeGame(raw.parent_game), similar: related(raw.similar_games, 12)
+    });
+  }
+  /* Champs IGDB demandés pour une carte et pour une fiche. */
+  const GAME_CARD_FIELDS = 'name,summary,first_release_date,cover.image_id,total_rating,total_rating_count,genres.name,platforms.abbreviation,platforms.name,game_type.type,hypes';
+  const GAME_DETAIL_FIELDS = GAME_CARD_FIELDS + ',storyline,slug,url,artworks.image_id,screenshots.image_id,videos.video_id,videos.name,themes.name,themes.slug,game_modes.name,game_modes.slug,' +
+    'player_perspectives.name,player_perspectives.slug,involved_companies.developer,involved_companies.publisher,involved_companies.company.name,franchises.name,collections.name,' +
+    'aggregated_rating,aggregated_rating_count,rating,rating_count,game_status.status,release_dates.date,release_dates.human,release_dates.platform.abbreviation,release_dates.platform.name,' +
+    'release_dates.release_region.region,websites.url,websites.type.type,external_games.uid,external_games.category,external_games.external_game_source,' +
+    'age_ratings.organization.name,age_ratings.rating_category.rating,language_supports.language.locale,language_supports.language_support_type.name,' +
+    'dlcs.' + GAME_CARD_FIELDS.split(',').join(',dlcs.') + ',expansions.' + GAME_CARD_FIELDS.split(',').join(',expansions.') +
+    ',remakes.name,remakes.first_release_date,remakes.cover.image_id,remasters.name,remasters.first_release_date,remasters.cover.image_id,parent_game.name,parent_game.cover.image_id,parent_game.first_release_date,' +
+    'similar_games.name,similar_games.first_release_date,similar_games.cover.image_id,similar_games.total_rating,similar_games.genres.name';
+  const quote = (q) => '"' + String(q).replace(/["\\]/g, ' ').slice(0, 100) + '"';
+  /* Filtres des jeux : plateforme, genre, années, note, type (jeux principaux ou tout), tri. */
+  const GAME_SORTS = ['popular', 'rating', 'newest', 'oldest'];
+  function parseGameFilters(params) {
+    const p = isObj(params) ? params : {};
+    const f = { platform: '', genre: '', from: '', to: '', rating: '', sort: '', all: false };
+    if (GAME_PLATFORMS.some(([id]) => String(id) === String(p.platform))) f.platform = String(p.platform);
+    if (GAME_GENRES.some(([id]) => String(id) === String(p.genre))) f.genre = String(p.genre);
+    const year = (v) => (/^\d{4}$/.test(String(v == null ? '' : v)) && Number(v) >= 1950 && Number(v) <= 2100 ? String(v) : '');
+    f.from = year(p.from); f.to = year(p.to);
+    if (f.from && f.to && f.from > f.to) { const t = f.from; f.from = f.to; f.to = t; }
+    if (['6', '7', '8', '9'].includes(String(p.rating))) f.rating = String(p.rating);
+    if (GAME_SORTS.includes(p.sort)) f.sort = p.sort;
+    f.all = p.all === '1' || p.all === true;
+    return f;
+  }
+  function gameFiltersToParams(f) { const o = {}; for (const k of ['platform', 'genre', 'from', 'to', 'rating', 'sort']) if (f[k]) o[k] = f[k]; if (f.all) o.all = '1'; return o; }
+  function hasGameRefinement(f) { return !!(f.platform || f.genre || f.from || f.to || f.rating || f.sort || f.all); }
+  const unix = (iso) => Math.floor(Date.parse(iso + 'T00:00:00Z') / 1000);
+  /* Conditions IGDB communes. Sans « all » : jeux principaux, remakes, remasters, éditions enrichies, portages (pas de DLC, mods, mises à jour). */
+  function gameWhere(f, today) {
+    const w = [];
+    if (!f.all) w.push('game_type = (0,8,9,10,11) & version_parent = null');
+    if (f.platform) w.push('platforms = (' + Number(f.platform) + ')');
+    if (f.genre) w.push('genres = (' + Number(f.genre) + ')');
+    if (f.from) w.push('first_release_date >= ' + unix(f.from + '-01-01'));
+    if (f.to) w.push('first_release_date <= ' + unix(f.to + '-12-31'));
+    if (f.rating) w.push('total_rating >= ' + Number(f.rating) * 10 + ' & total_rating_count >= 5');
+    if (f.sort === 'rating' && !f.rating) w.push('total_rating_count >= 50');
+    if (f.sort === 'newest' && today) w.push('first_release_date <= ' + unix(today));
+    return w;
+  }
+  /* Découverte (sans titre) ou recherche (avec titre ; IGDB ne trie pas une recherche : tri local ensuite). */
+  function gameQuery(q, f, page, today, per) {
+    const n = per || 30;
+    const w = gameWhere(f, today);
+    let body = 'fields ' + GAME_CARD_FIELDS + ';';
+    if (q) body += ' search ' + quote(q) + ';';
+    if (w.length) body += ' where ' + w.join(' & ') + ';';
+    if (!q) {
+      const sort = f.sort === 'rating' ? 'total_rating desc' : f.sort === 'newest' ? 'first_release_date desc' : f.sort === 'oldest' ? 'first_release_date asc' : 'total_rating_count desc';
+      body += ' sort ' + sort + ';';
+    }
+    return body + ' limit ' + n + '; offset ' + Math.max(0, (page - 1) * n) + ';';
+  }
+  /* Sections de l'accueil des jeux. */
+  function gameHomeQueries(today) {
+    const t = unix(today), y = t - 365 * 86400, recent = t - 120 * 86400;
+    const base = 'fields ' + GAME_CARD_FIELDS + '; where game_type = (0,8,9,10,11) & version_parent = null';
+    return [
+      { id: 'g-recent', title: 'Sorties récentes', body: base + ' & first_release_date >= ' + recent + ' & first_release_date <= ' + t + ' & total_rating_count >= 3; sort total_rating_count desc; limit 20;' },
+      { id: 'g-upcoming', title: 'Les plus attendus', body: base + ' & first_release_date > ' + t + '; sort hypes desc; limit 20;', upcoming: true },
+      { id: 'g-year', title: 'Les mieux notés de l’année', body: base + ' & first_release_date >= ' + y + ' & first_release_date <= ' + t + ' & total_rating_count >= 15; sort total_rating desc; limit 20;' },
+      { id: 'g-classics', title: 'Incontournables', body: base + ' & total_rating_count >= 400; sort total_rating desc; limit 20;' },
+      { id: 'g-indie', title: 'Pépites indépendantes', body: base + ' & genres = (32) & total_rating_count >= 60; sort total_rating desc; limit 20;' }
+    ];
+  }
+  function matchesGameFilters(item, f) {
+    if (!item || item.type !== 'game') return false;
+    const y = item.year || (item.date ? item.date.slice(0, 4) : '');
+    if ((f.from || f.to) && !y) return false;
+    if (f.from && y < f.from) return false;
+    if (f.to && y > f.to) return false;
+    if (f.genre && !(Array.isArray(item.genreIds) && item.genreIds.includes(Number(f.genre)))) return false;
+    if (f.platform && !(Array.isArray(item.platformIds) && item.platformIds.includes(Number(f.platform)))) return false;
+    if (f.rating && !(item.voteAverage >= Number(f.rating))) return false;
+    return true;
+  }
+  /* Suivi d'un jeu : statut, plateforme, temps de jeu, note personnelle. */
+  function setGameStatus(track, status, now) {
+    if (!isGameStatus(status)) throw new Error('Statut invalide : ' + status);
+    const t = cloneTrack(track); t.trackingStatus = status; return touch(t, now);
+  }
+  function cleanHours(v) { const n = Number(String(v == null ? '' : v).replace(',', '.')); return Number.isFinite(n) && n > 0 ? Math.min(99999, Math.round(n * 2) / 2) : 0; }
+  function cleanMyRating(v) { const n = Number(String(v == null ? '' : v).replace(',', '.')); return Number.isFinite(n) && n >= 0.5 && n <= 10 ? Math.round(n * 2) / 2 : null; }
+  function setGameDetails(track, details, now) {
+    const t = cloneTrack(track), d = isObj(details) ? details : {};
+    if ('platform' in d) t.platform = str(d.platform, 60).trim();
+    if ('hours' in d) t.hours = cleanHours(d.hours);
+    if ('myRating' in d) t.myRating = cleanMyRating(d.myRating);
+    return touch(t, now);
+  }
+  /* Données d'un seul univers : « video » (films, séries, anime) ou « games » (jeux). Les sélecteurs existants s'appliquent tels quels. */
+  function scopeData(data, universe) {
+    const keep = (k) => (universe === 'games' ? /^game-/.test(k) : !/^game-/.test(k));
+    const pick = (o) => Object.fromEntries(Object.entries(isObj(o) ? o : {}).filter(([k]) => keep(k)));
+    return Object.assign({}, data, { tracking: pick(data && data.tracking), metadata: pick(data && data.metadata) });
+  }
+  /* Statistiques des jeux : statuts, heures, plateformes, genres, notes, terminés par mois. */
+  function computeGameStats(data, today) {
+    const all = personalEntries(scopeData(data, 'games'));
+    const c = (st) => all.filter((e) => e.status === st).length;
+    const hours = all.reduce((n, e) => n + (Number(e.track.hours) || 0), 0);
+    const tally = (list) => { const m = new Map(); list.forEach((x) => m.set(x, (m.get(x) || 0) + 1)); return [...m.entries()].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]), 'fr')); };
+    const rated = all.filter((e) => e.track.myRating);
+    const months = [];
+    const d = new Date(Date.parse((today || '2000-01-01') + 'T00:00:00Z'));
+    for (let i = 11; i >= 0; i--) { const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - i, 1)); months.push({ key: x.getUTCFullYear() + '-' + String(x.getUTCMonth() + 1).padStart(2, '0'), label: MONTHS_SHORT[x.getUTCMonth()], count: 0 }); }
+    for (const e of all) if (e.status === 'seen') { const ts = e.track.seenAt || e.track.lastActivityAt; if (ts) { const m = months.find((x) => x.key === monthOf(ts)); if (m) m.count++; } }
+    return {
+      total: all.length, seen: c('seen'), progress: c('progress'), todo: c('todo'), dropped: c('dropped'),
+      favorites: all.filter((e) => e.track.favorite).length, watchlist: all.filter((e) => e.track.watchlist).length,
+      hours: Math.round(hours * 2) / 2, topPlatforms: tally(all.map((e) => e.track.platform).filter(Boolean)).slice(0, 6),
+      topGenres: tally(all.flatMap((e) => (e.meta && Array.isArray(e.meta.genres) ? e.meta.genres : []))).slice(0, 6),
+      averageRating: rated.length ? Math.round((rated.reduce((n, e) => n + e.track.myRating, 0) / rated.length) * 10) / 10 : 0, rated: rated.length, months
+    };
+  }
+
   root.CrazyCore = Object.freeze({
     SAGAS, sagaKey, findSaga, sagaKeys, parseSagaParams, sagaParamsToQuery, sagaSections,
     availabilityOf, digitalReleased, isAvailable,
@@ -2176,6 +2393,9 @@ body { font-size: 15px; letter-spacing: -.003em; }
     wikidataGroupPlan, wikidataMembersQuery, parseWikidataMembers, pickWikidataGroups, cleanGroupLabel, licenceLabel, pickSaga, collectionLabel, wikidataIdsQuery, parseWikidataIds,
     ANILIST_BATCH, anilistBatchQuery, normalizeAnilistMedia, anilistStep, anilistLinks, anilistTitle, anilistSearchQuery, pickAnilistMatch, armStart, anilistTmdbMap, yearsAgree, anilistLicence, attachExtras,
     stampSeen, computeInsights, relativeDay, computeAgenda, agendaGroups,
+    GAME_STATUSES, GAME_STATUS_LABELS, isGameStatus, igdbImage, GAME_GENRES, GAME_PLATFORMS, GAME_TYPES_FR, GAME_STATUS_FR, normalizeGame, normalizeGameDetail,
+    GAME_CARD_FIELDS, GAME_DETAIL_FIELDS, parseGameFilters, gameFiltersToParams, hasGameRefinement, gameQuery, gameHomeQueries, matchesGameFilters,
+    setGameStatus, setGameDetails, cleanHours, cleanMyRating, scopeData, computeGameStats,
     parseRoute, buildHash, detailHash
   });
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -2218,7 +2438,13 @@ body { font-size: 15px; letter-spacing: -.003em; }
     t.addedAt = validTime(raw.addedAt);
     t.lastActivityAt = validTime(raw.lastActivityAt);
     if (validTime(raw.seenAt)) t.seenAt = validTime(raw.seenAt);
-    if (pk.type === 'movie') {
+    if (pk.type === 'game') {
+      t.trackingStatus = C.isGameStatus(raw.trackingStatus) ? raw.trackingStatus : null;
+      if (t.trackingStatus) t.inLibrary = true;
+      const pf = str(raw.platform, 60).trim(); if (pf) t.platform = pf;
+      const h = C.cleanHours(raw.hours); if (h) t.hours = h;
+      const r = C.cleanMyRating(raw.myRating); if (r != null) t.myRating = r;
+    } else if (pk.type === 'movie') {
       t.trackingStatus = isStatus(raw.trackingStatus) ? raw.trackingStatus : null;
       if (t.trackingStatus) t.inLibrary = true;
     } else {
@@ -2252,6 +2478,14 @@ body { font-size: 15px; letter-spacing: -.003em; }
     if (typeof raw.productionStatus === 'string') m.productionStatus = str(raw.productionStatus, 40);
     if (Array.isArray(raw.genres)) m.genres = raw.genres.filter((g) => typeof g === 'string').map((g) => str(g, 60)).slice(0, 6);
     if (Number.isInteger(raw.runtime) && raw.runtime > 0 && raw.runtime < 2000) m.runtime = raw.runtime;
+    if (pk.type === 'game') {
+      m.title = str(raw.title, 300) || 'Jeu IGDB n°' + pk.id;
+      m.coverId = typeof raw.coverId === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(raw.coverId) ? raw.coverId : null;
+      m.platformIds = Array.isArray(raw.platformIds) ? raw.platformIds.filter(Number.isInteger).slice(0, 30) : [];
+      m.platforms = Array.isArray(raw.platforms) ? raw.platforms.filter((x) => typeof x === 'string').map((x) => str(x, 40)).slice(0, 30) : [];
+      if (typeof raw.gameType === 'string') m.gameType = str(raw.gameType, 40);
+      if (isObj(raw.timeToBeat)) m.timeToBeat = { main: C.cleanHours(raw.timeToBeat.main), extra: C.cleanHours(raw.timeToBeat.extra), full: C.cleanHours(raw.timeToBeat.full) };
+    }
     if (pk.type === 'tv' && Array.isArray(raw.seasonSummaries)) {
       const seen = new Set();
       m.seasonSummaries = raw.seasonSummaries

@@ -114,7 +114,7 @@ describe('Jeux : mes listes et statistiques', () => {
     await page.waitForSelector('.g-filters');
     assert.equal((await titles(page)).length, 4, 'les films ne sont pas dans la liste des jeux');
     await page.locator('.chip-btn', { hasText: 'Abandonné' }).click();
-    await page.waitForFunction(() => location.hash.includes('status=dropped'));
+    await page.waitForFunction(() => location.hash.includes('status=dropped') && document.querySelectorAll('.grid .card').length === 1);
     assert.deepEqual(await titles(page), ['Âge du Dragon Test']);
     await go(page, '#jeux/liste?platform=130');
     await page.waitForFunction(() => document.querySelectorAll('.grid .card').length === 2);
@@ -122,7 +122,7 @@ describe('Jeux : mes listes et statistiques', () => {
     await go(page, '#jeux/liste');
     await page.waitForSelector('[data-filter="mine"]');
     await page.locator('[data-filter="mine"]').selectOption('PC');
-    await page.waitForFunction(() => location.hash.includes('mine=PC'));
+    await page.waitForFunction(() => location.hash.includes('mine=PC') && document.querySelectorAll('.grid .card').length === 2);
     assert.deepEqual((await titles(page)).sort(), ['Sorceleur Test 3', 'Âge du Dragon Test']);
     await go(page, '#jeux/a-venir');
     await page.waitForSelector('.agenda-group');

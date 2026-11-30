@@ -10,12 +10,25 @@ const T = { timeout: 60000 };
 describe('Filtres : lecture et requêtes', () => {
   it('valeurs invalides écartées, années remises dans l’ordre, statut réservé aux séries', () => {
     assert.deepEqual(C.parseSearchFilters({ type: 'anime', status: 'ended', from: '2020', to: '2010', genre: '10765', rating: '7', sort: 'rating' }),
-      { type: 'anime', status: 'ended', from: '2010', to: '2020', genre: '10765', rating: '7', sort: 'rating' });
+      { type: 'anime', status: 'ended', from: '2010', to: '2020', genre: '10765', rating: '7', sort: 'rating', runtime: '' });
     assert.deepEqual(C.parseSearchFilters({ type: 'x', status: 'ended', from: '99', to: '3000', genre: '<b>', rating: '9', sort: 'hack' }),
-      { type: 'all', status: 'any', from: '', to: '', genre: '', rating: '', sort: '' });
+      { type: 'all', status: 'any', from: '', to: '', genre: '', rating: '', sort: '', runtime: '' });
     assert.equal(C.parseSearchFilters({ type: 'movie', status: 'ended' }).status, 'any');
     assert.equal(C.parseSearchFilters({ type: 'movie', genre: '10765' }).genre, '', 'genre de série refusé pour les films');
     assert.equal(C.parseSearchFilters({ type: 'anime', genre: '16' }).genre, '', 'animation déjà implicite pour les anime');
+  });
+  it('durée des films : valeurs permises, refusée pour les séries, envoyée à TMDB ; « Tout » devient films seulement', () => {
+    assert.equal(C.parseSearchFilters({ runtime: '90' }).runtime, '90');
+    assert.equal(C.parseSearchFilters({ runtime: '95' }).runtime, '', 'valeur hors liste refusée');
+    assert.equal(C.parseSearchFilters({ type: 'tv', runtime: '90' }).runtime, '', 'pas de durée pour les séries');
+    const reqs = C.discoverRequests(C.parseSearchFilters({ runtime: '90' }), 1, '2026-11-21');
+    assert.deepEqual(reqs.map((r) => r.type), ['movie']);
+    assert.equal(reqs[0].params['with_runtime.lte'], '90');
+    assert.equal(reqs[0].params['with_runtime.gte'], '1');
+    assert.equal(C.discoverRequests(C.parseSearchFilters({ type: 'movie', runtime: 'long' }), 1, '2026-11-21')[0].params['with_runtime.gte'], '151');
+    assert.ok(C.runtimeOk(80, '80') && !C.runtimeOk(81, '80') && C.runtimeOk(151, 'long') && !C.runtimeOk(150, 'long') && !C.runtimeOk(0, '120'));
+    assert.ok(!C.matchesFilters({ type: 'tv', key: 'tv-1', date: '2020-01-01' }, C.parseSearchFilters({ runtime: '120' })), 'une série ne passe pas un filtre de durée');
+    assert.ok(C.matchesFilters({ type: 'movie', key: 'movie-1', runtime: 112 }, C.parseSearchFilters({ runtime: '120' })));
   });
   it('anime terminés les mieux notés : une requête /discover/tv complète', () => {
     const [r, ...rest] = C.discoverRequests(C.parseSearchFilters({ type: 'anime', status: 'ended', from: '2010', rating: '8', sort: 'rating' }), 2, '2026-11-21');
@@ -199,6 +212,41 @@ describe('Filtres des listes personnelles (Watchlist, Favoris, Bibliothèque)', 
     assert.match(await page.evaluate(() => location.hash), /air=ended/, 'le filtre Vu / En cours / À voir garde les autres filtres');
     assert.deepEqual(jsErrors(errors), []);
     assert.deepEqual(await duplicateIds(page), []);
+    await context.close();
+  });
+});
+
+describe('Filtre de durée des films', () => {
+  let browser;
+  before(async () => { browser = await launch(); });
+  after(async () => { if (browser) await browser.close(); });
+  it('découverte : durée envoyée à TMDB ; recherche par titre : durée lue sur la fiche ; Watchlist : même filtre', T, async () => {
+    const { page, errors, context, mock } = await openApp(browser, { hash: '#search?type=movie' });
+    await page.waitForSelector('.filters [data-filter="runtime"]');
+    await page.locator('.filters [data-filter="runtime"]').selectOption('90');
+    await page.waitForFunction(() => location.hash.includes('runtime=90'));
+    await page.waitForFunction(() => document.querySelector('.grid .card') || document.querySelector('.empty'));
+    const disc = mock.state.requests.filter((r) => r.startsWith('/discover/movie')).pop();
+    assert.equal(new URLSearchParams(disc.split('?')[1]).get('with_runtime.lte'), '90');
+    // recherche « alpha » : un film de 1 h 52 (fiche simulée), une série, une personne
+    await page.evaluate(() => { location.hash = '#search?q=alpha&runtime=120'; });
+    await page.waitForFunction(() => document.querySelectorAll('.grid .card').length === 1);
+    assert.deepEqual(await page.$$eval('.grid [data-item-key]', (e) => e.map((x) => x.dataset.itemKey)), ['movie-101'], 'moins de 2 h : le film seul (pas la série)');
+    assert.match(await page.locator('.grid .card').textContent(), /1 h 52/, 'durée affichée sur la carte');
+    await page.evaluate(() => { location.hash = '#search?q=alpha&runtime=90'; });
+    await page.waitForSelector('.empty');
+    assert.equal(await page.locator('.grid .card').count(), 0, 'moins de 1 h 30 : écarté');
+    // Watchlist
+    await page.evaluate(() => { location.hash = '#home'; });
+    await page.waitForSelector('#rail-trending .card');
+    for (const k of ['movie-101', 'movie-102', 'tv-201']) await page.locator(`#rail-trending [data-item-key="${k}"] [data-action="toggle-watchlist"]`).click();
+    await page.evaluate(() => { location.hash = '#watchlist?runtime=120'; });
+    await page.waitForFunction(() => document.querySelectorAll('.grid .card').length === 2);
+    assert.deepEqual((await page.$$eval('.grid [data-item-key]', (e) => e.map((x) => x.dataset.itemKey))).sort(), ['movie-101', 'movie-102']);
+    await page.locator('.lib-filters [data-filter="runtime"]').selectOption('90');
+    await page.waitForSelector('.empty');
+    assert.match(await page.evaluate(() => location.hash), /runtime=90/);
+    assert.deepEqual(jsErrors(errors), []);
     await context.close();
   });
 });

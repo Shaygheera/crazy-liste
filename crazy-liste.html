@@ -2150,9 +2150,18 @@ body { font-size: 15px; letter-spacing: -.003em; }
     return e ? e[2] : null;
   }
   function addDays(iso, n) { const d = new Date(Date.parse(iso + 'T00:00:00Z') + n * 86400000); return d.toISOString().slice(0, 10); }
+  /* Durée d'un film : au plus N minutes, ou « long » (plus de 2 h 30). */
+  const RUNTIME_OPTIONS = [['80', 'Moins de 1 h 20'], ['90', 'Moins de 1 h 30'], ['105', 'Moins de 1 h 45'], ['120', 'Moins de 2 h'], ['150', 'Moins de 2 h 30'], ['long', 'Plus de 2 h 30']];
+  function runtimeOk(minutes, choice) {
+    const m = num(minutes);
+    if (!choice) return true;
+    if (!(m > 0)) return false;
+    return choice === 'long' ? m > 150 : m <= Number(choice);
+  }
   function parseSearchFilters(params) {
     const p = isObj(params) ? params : {};
-    const f = { type: SEARCH_TYPES.includes(p.type) ? p.type : 'all', status: 'any', from: '', to: '', genre: '', rating: '', sort: '' };
+    const f = { type: SEARCH_TYPES.includes(p.type) ? p.type : 'all', status: 'any', from: '', to: '', genre: '', rating: '', sort: '', runtime: '' };
+    if ((f.type === 'all' || f.type === 'movie') && RUNTIME_OPTIONS.some(([v]) => v === String(p.runtime))) f.runtime = String(p.runtime);
     if ((f.type === 'tv' || f.type === 'anime') && ['ended', 'airing', 'soon', 'later', 'ongoing'].includes(p.status)) f.status = p.status;
     const year = (v) => (/^\d{4}$/.test(String(v == null ? '' : v)) && Number(v) >= 1900 && Number(v) <= 2100 ? String(v) : '');
     f.from = year(p.from);
@@ -2167,11 +2176,11 @@ body { font-size: 15px; letter-spacing: -.003em; }
     const o = {};
     if (f.type !== 'all') o.type = f.type;
     if (f.status !== 'any') o.status = f.status;
-    for (const k of ['from', 'to', 'genre', 'rating', 'sort']) if (f[k]) o[k] = f[k];
+    for (const k of ['from', 'to', 'genre', 'rating', 'sort', 'runtime']) if (f[k]) o[k] = f[k];
     return o;
   }
-  function hasRefinement(f) { return f.type !== 'all' || f.status !== 'any' || !!(f.from || f.to || f.genre || f.rating || f.sort); }
-  function sameFilters(a, b) { return !!a && !!b && ['type', 'status', 'from', 'to', 'genre', 'rating', 'sort'].every((k) => a[k] === b[k]); }
+  function hasRefinement(f) { return f.type !== 'all' || f.status !== 'any' || !!(f.from || f.to || f.genre || f.rating || f.sort || f.runtime); }
+  function sameFilters(a, b) { return !!a && !!b && ['type', 'status', 'from', 'to', 'genre', 'rating', 'sort', 'runtime'].every((k) => (a[k] || '') === (b[k] || '')); }
   /* Requêtes /discover (une par type : « Tout » interroge films et séries). today évite les titres pas encore sortis en tri « Plus récents ». */
   /* Seuils de votes, du plus exigeant au plus souple : une période récente a peu de votes, on assouplit alors au lieu de ne rien montrer. */
   const VOTE_LEVELS = { sortMovie: [1000, 300, 50], sortTv: [300, 100, 30], filterMovie: [100, 30, 10], filterTv: [50, 20, 5] };
@@ -2182,7 +2191,7 @@ body { font-size: 15px; letter-spacing: -.003em; }
     return 0;
   }
   function discoverRequests(f, page, today, level, onlyAvailable) {
-    const types = f.type === 'all' ? (f.genre && genreIdFor(f, 'tv') == null ? ['movie'] : ['movie', 'tv']) : [f.type === 'movie' ? 'movie' : 'tv'];
+    const types = f.type === 'all' ? ((f.genre && genreIdFor(f, 'tv') == null) || f.runtime ? ['movie'] : ['movie', 'tv']) : [f.type === 'movie' ? 'movie' : 'tv'];
     return types.map((t) => {
       const movie = t === 'movie';
       const dateKey = movie ? 'primary_release_date' : 'first_air_date';
@@ -2196,6 +2205,8 @@ body { font-size: 15px; letter-spacing: -.003em; }
       if (f.to) params[dateKey + '.lte'] = f.to + '-12-31' < today || f.sort !== 'newest' ? f.to + '-12-31' : today;
       else if (f.sort === 'newest') params[dateKey + '.lte'] = today;
       if (f.rating) params['vote_average.gte'] = f.rating;
+      if (movie && f.runtime === 'long') params['with_runtime.gte'] = '151';
+      else if (movie && f.runtime) { params['with_runtime.lte'] = f.runtime; params['with_runtime.gte'] = '1'; } // durée inconnue (0) écartée
       if (onlyAvailable && movie) { params.with_release_type = '4|5|6'; params['release_date.lte'] = today; } // sortie vidéo, physique ou TV déjà passée
       else if (onlyAvailable && (!params[dateKey + '.lte'] || params[dateKey + '.lte'] > today)) params[dateKey + '.lte'] = today;
       const minVotes = minVotesFor(f, movie, level); // évite les notes gonflées par une poignée de votes
@@ -2222,6 +2233,7 @@ body { font-size: 15px; letter-spacing: -.003em; }
     if (f.to && y > f.to) return false;
     if (f.genre) { const gid = genreIdFor(f, item.type); if (gid == null || !(Array.isArray(item.genreIds) && item.genreIds.includes(gid))) return false; }
     if (f.rating && !(item.voteAverage >= Number(f.rating))) return false;
+    if (f.runtime && (item.type !== 'movie' || !runtimeOk(item.runtime, f.runtime))) return false;
     if (f.status === 'ended' && !ENDED_STATUSES.includes(productionStatus)) return false;
     if (f.status === 'airing' && !airing) return false;
     if (f.status === 'ongoing' && !ONGOING_STATUSES.includes(productionStatus)) return false;
@@ -2458,7 +2470,7 @@ body { font-size: 15px; letter-spacing: -.003em; }
   root.CrazyCore = Object.freeze({
     SAGAS, sagaKey, findSaga, sagaKeys, parseSagaParams, sagaParamsToQuery, sagaSections,
     availabilityOf, digitalReleased, isAvailable,
-    pickTrailer, pickGallery, pickProviders, providerBase, isAiringSoon, airingSeasonInfo, announcedSeason, ANNOUNCE_SPLIT_DAYS, NEEDS_DETAIL_STATUSES, genresFor, genreIdFor, addDays, minVotesFor, parseSearchFilters, filtersToParams, hasRefinement, sameFilters, discoverRequests, matchesFilters, sortResults, mergeResults,
+    pickTrailer, pickGallery, pickProviders, providerBase, isAiringSoon, airingSeasonInfo, announcedSeason, ANNOUNCE_SPLIT_DAYS, NEEDS_DETAIL_STATUSES, RUNTIME_OPTIONS, runtimeOk, genresFor, genreIdFor, addDays, minVotesFor, parseSearchFilters, filtersToParams, hasRefinement, sameFilters, discoverRequests, matchesFilters, sortResults, mergeResults,
     SCHEMA_VERSION, STATUSES, STATUS_LABELS, TYPE_LABELS, isStatus, isObj, num, str, validTime, isIntKey,
     itemKey, parseKey, escapeHtml, yearOf, imgPath, formatDate, ratingTier, formatRating, productionLabel, episodeLabel,
     normalizeSummary, normalizeDetail, normalizeSeason, isAnime, filterUpcoming,
@@ -2968,7 +2980,7 @@ body { font-size: 15px; letter-spacing: -.003em; }
       epMode: (() => { try { return localStorage.getItem('crazy-liste-ep-mode') === 'grid' ? 'grid' : 'list'; } catch (e) { return 'list'; } })(),
       busy: {}                    // opérations longues en cours
     },
-    cache: { summaries: new Map(), details: new Map(), seasons: new Map(), collections: new Map(), sagas: {}, availability: new Map(), agenda: { status: 'idle', loaded: 0, total: 0, failed: 0 }, relations: new Map(), runtimes: { status: 'idle', loaded: 0, total: 0, tried: new Set() } }
+    cache: { movieMinutes: new Map(), summaries: new Map(), details: new Map(), seasons: new Map(), collections: new Map(), sagas: {}, availability: new Map(), agenda: { status: 'idle', loaded: 0, total: 0, failed: 0 }, relations: new Map(), runtimes: { status: 'idle', loaded: 0, total: 0, tried: new Set() } }
   };
   let lastStamp = 0;
   function activityStamp() { const n = Date.now(); lastStamp = n > lastStamp ? n : lastStamp + 1; return lastStamp; }
@@ -3487,13 +3499,42 @@ body { font-size: 15px; letter-spacing: -.003em; }
     }
     return { items, totalPages };
   }
+  /* Durée d'un film (minutes) : fiche chargée, sinon durée déjà lue, sinon ta liste. Les durées manquantes sont lues sur TMDB (4 à la fois). */
+  function minutesOf(key) {
+    const d = state.cache.details.get(key), m = state.data.metadata[key];
+    return (d && d.runtime) || state.cache.movieMinutes.get(key) || (m && m.runtime) || 0;
+  }
+  const minutesTried = new Set();
+  async function loadMinutes(keys, signal) {
+    const todo = [...new Set(keys)].filter((k) => /^movie-/.test(k) && !minutesOf(k) && !minutesTried.has(k));
+    let next = 0;
+    const worker = async () => {
+      while (next < todo.length) {
+        const k = todo[next++];
+        minutesTried.add(k);
+        try {
+          const j = await tmdb('/movie/' + C.parseKey(k).id, {}, { signal });
+          const n = Math.round(C.num(j.runtime));
+          if (n > 0) {
+            state.cache.movieMinutes.set(k, n);
+            const m = state.data.metadata[k];
+            if (m && !m.runtime && n < 2000) { m.runtime = n; persist(); } // gardée pour les statistiques
+          }
+        } catch (err) { if (err && err.name === 'AbortError') throw err; }
+      }
+    };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+  }
+  const fmtMinutes = (n) => (n >= 60 ? Math.floor(n / 60) + ' h' + (n % 60 ? ' ' + String(n % 60).padStart(2, '0') : '') : n + ' min');
   async function textSearch(q, f, p, signal) {
     const path = f.type === 'movie' ? '/search/movie' : f.type === 'tv' || f.type === 'anime' ? '/search/tv' : '/search/multi';
     const json = await tmdb(path, { query: q, page: p, include_adult: 'false' }, { signal, noCache: true });
     const fallback = f.type === 'movie' ? 'movie' : f.type === 'all' ? null : 'tv';
     const all = (Array.isArray(json.results) ? json.results : []).map((r) => C.normalizeSummary(r, fallback)).filter(Boolean);
     const statuses = f.status !== 'any' ? await seriesInfo(all, f, signal) : {};
-    const items = all.filter((i) => C.matchesFilters(i, f, statuses[i.key], state.today));
+    if (f.runtime) await loadMinutes(all.filter((i) => i.type === 'movie' && C.matchesFilters(i, Object.assign({}, f, { runtime: '' }))).map((i) => i.key), signal);
+    const withMinutes = (i) => (f.runtime ? Object.assign({}, i, { runtime: minutesOf(i.key) }) : i);
+    const items = all.filter((i) => C.matchesFilters(withMinutes(i), f, statuses[i.key], state.today));
     return { items, totalPages: C.num(json.total_pages), hidden: all.length - items.length };
   }
   /* Le statut de diffusion et les saisons annoncées ne sont que dans la fiche : chargée (4 à la fois, en cache) pour les séries qui passent les autres filtres. */
@@ -4567,7 +4608,8 @@ body { font-size: 15px; letter-spacing: -.003em; }
       '<div class="poster">' + posterHtml(item, 'w342') + ratingHtml(item.voteAverage) + (C.isAnime(item) ? '<span class="type-tag">Anime</span>' : '') + cardAvail(item) + '</div>' +
       '<div class="card-body">' +
         '<h3 class="card-title"><a class="card-link" href="' + C.detailHash(item.type, item.id) + '">' + esc(item.title) + '</a></h3>' +
-        '<div class="card-meta"><span>' + esc(item.year || 'Date inconnue') + '</span><span aria-hidden="true">·</span><span>' + TYPE_LABELS[item.type] + '</span></div>' +
+        '<div class="card-meta"><span>' + esc(item.year || 'Date inconnue') + '</span><span aria-hidden="true">·</span><span>' + TYPE_LABELS[item.type] + '</span>' +
+          (item.type === 'movie' && minutesOf(key) ? '<span aria-hidden="true">·</span><span title="Durée">' + fmtMinutes(minutesOf(key)) + '</span>' : '') + '</div>' +
         '<div class="card-meta">' + statusBadge(itemState(key).status, key) + '</div>' +
         (item.overview ? '<p class="card-overview">' + esc(item.overview) + '</p>' : '') +
         '<div class="card-actions">' + listButton('favorite', key) + listButton('watchlist', key) + '</div>' +
@@ -4655,6 +4697,7 @@ body { font-size: 15px; letter-spacing: -.003em; }
       year('from', 'Depuis l’année', f.from, '1990') + year('to', 'Jusqu’à l’année', f.to, String(new Date().getFullYear())) +
       (genres.length ? select('genre', 'Genre', [['', 'Tous']].concat(genres.map(([id, l]) => [String(id), l])), f.genre) : '') +
       select('rating', 'Note TMDB', [['', 'Toutes'], ['6', '6 et plus'], ['7', '7 et plus'], ['8', '8 et plus']], f.rating) +
+      (f.type === 'all' || f.type === 'movie' ? select('runtime', 'Durée' + (f.type === 'all' ? ' (films)' : ''), [['', 'Toutes']].concat(C.RUNTIME_OPTIONS), f.runtime) : '') +
       select('sort', 'Trier par', [['', state.ui.search.q ? 'Pertinence' : 'Popularité'], ['rating', 'Mieux notés'], ['newest', 'Plus récents'], ['oldest', 'Plus anciens']], f.sort === 'popular' ? '' : f.sort) +
       availToggleHtml() +
       (C.hasRefinement(Object.assign({}, f, { type: 'all' })) ? '<button type="button" class="btn btn-sm btn-ghost filter-reset" data-action="search-reset">Effacer les filtres</button>' : '');
@@ -4669,6 +4712,7 @@ body { font-size: 15px; letter-spacing: -.003em; }
     else if (f.to) parts.push('sortis jusqu’en ' + f.to);
     if (f.genre) { const g = C.genresFor(f.type).find(([id]) => String(id) === f.genre); if (g) parts.push(g[1].toLowerCase()); }
     if (f.rating) parts.push('note ' + f.rating + '+');
+    if (f.runtime) parts.push('films ' + (C.RUNTIME_OPTIONS.find(([v]) => v === f.runtime) || ['', ''])[1].toLowerCase());
     if (f.sort && f.sort !== 'popular') parts.push('triés : ' + SORT_LABELS[f.sort].toLowerCase());
     return parts.join(' · ');
   }
@@ -4725,12 +4769,12 @@ body { font-size: 15px; letter-spacing: -.003em; }
      Le type est retenu dans les préférences ; les autres filtres restent dans l'adresse (#watchlist?genre=16&rating=7…). */
   function listFilters() {
     const p = state.route.params;
-    return C.parseSearchFilters({ type: state.data.preferences.libraryType, status: p.air, from: p.from, to: p.to, genre: p.genre, rating: p.rating });
+    return C.parseSearchFilters({ type: state.data.preferences.libraryType, status: p.air, from: p.from, to: p.to, genre: p.genre, rating: p.rating, runtime: p.runtime });
   }
   function listHash(name, f, extra) {
     const o = Object.assign({}, extra || {});
     if (f.status !== 'any') o.air = f.status;
-    for (const k of ['from', 'to', 'genre', 'rating']) if (f[k]) o[k] = f[k];
+    for (const k of ['from', 'to', 'genre', 'rating', 'runtime']) if (f[k]) o[k] = f[k];
     return C.buildHash(name, o);
   }
   /* Statut de diffusion d'une série de ta liste : fiche TMDB si elle est chargée, sinon ce que ta liste en garde. */
@@ -4761,11 +4805,16 @@ body { font-size: 15px; letter-spacing: -.003em; }
     const status = C.isStatus(state.route.params.status) ? state.route.params.status : prefs.libraryStatus;
     const list = name === 'library' ? 'all' : name;
     const f = listFilters();
-    const keep = (e) => C.matchesFilters(Object.assign({}, e.meta, { key: e.key, type: e.type }), f, f.status !== 'any' ? airInfo(e.key, e.meta) : null, state.today);
+    const keep = (e) => C.matchesFilters(Object.assign({}, e.meta, { key: e.key, type: e.type, runtime: e.type === 'movie' ? minutesOf(e.key) : 0 }), f, f.status !== 'any' ? airInfo(e.key, e.meta) : null, state.today);
     const base = C.computeLibrary(videoData(), { list }).filter(keep);
     const rows = C.computeLibrary(videoData(), { list, status, sort: prefs.librarySort }).filter(keep);
     const total = C.computeLibrary(videoData(), { list }).length;
     let checking = 0;
+    if (f.runtime) {
+      const missing = C.computeLibrary(videoData(), { list }).filter((e) => e.type === 'movie' && !minutesOf(e.key) && !minutesTried.has(e.key)).map((e) => e.key);
+      checking += missing.length;
+      if (missing.length && tmdbReady()) setTimeout(() => loadMinutes(missing).then(() => { if (LIST_ROUTES.includes(state.route.name)) renderView(); }), 0);
+    }
     if (f.status !== 'any') {
       const missing = C.computeLibrary(videoData(), { list }).filter((e) => e.type === 'tv' && !state.cache.details.has(e.key) && !listDetailsTried.has(e.key)).map((e) => e.key);
       checking = missing.length;
@@ -4787,6 +4836,7 @@ body { font-size: 15px; letter-spacing: -.003em; }
       year('from', 'Depuis l’année', f.from, '1990') + year('to', 'Jusqu’à l’année', f.to, String(new Date().getFullYear())) +
       (genres.length ? select('genre', 'Genre', [['', 'Tous']].concat(genres.map(([id, l]) => [String(id), l])), f.genre) : '') +
       select('rating', 'Note TMDB', [['', 'Toutes'], ['6', '6 et plus'], ['7', '7 et plus'], ['8', '8 et plus']], f.rating) +
+      (f.type === 'all' || f.type === 'movie' ? select('runtime', 'Durée' + (f.type === 'all' ? ' (films)' : ''), [['', 'Toutes']].concat(C.RUNTIME_OPTIONS), f.runtime) : '') +
       select('sort', 'Trier par', [['activity', 'Activité récente'], ['added', 'Ajout récent'], ['title', 'Titre (A → Z)'], ['rating', 'Mieux notés'], ['newest', 'Plus récents'], ['oldest', 'Plus anciens']], prefs.librarySort) +
       (refined ? '<button type="button" class="btn btn-sm btn-ghost filter-reset" data-action="lib-reset">Effacer les filtres</button>' : '') + '</div>';
     let body;
@@ -4794,9 +4844,9 @@ body { font-size: 15px; letter-spacing: -.003em; }
       body = emptyHtml(name === 'favorites' ? 'Aucun favori pour l’instant.' : name === 'watchlist' ? 'Ta watchlist est vide.' : 'Ta bibliothèque est vide.',
         name === 'library' ? 'Marque un film ou un épisode, ou ajoute un contenu en favori ou à ta watchlist.' : 'Utilise les boutons des cartes ou des fiches.', { href: '#home', label: 'Explorer l’accueil' });
     } else if (!rows.length) {
-      body = checking ? '<p class="hint" aria-busy="true">Vérification de la diffusion de ' + checking + ' série(s) sur TMDB…</p>' : emptyHtml('Aucun contenu ne correspond à ces filtres.', 'Change ou efface les filtres pour voir plus de titres.');
+      body = checking ? '<p class="hint" aria-busy="true">Vérification de ' + checking + ' fiche(s) sur TMDB (durée ou diffusion)…</p>' : emptyHtml('Aucun contenu ne correspond à ces filtres.', 'Change ou efface les filtres pour voir plus de titres.');
     } else {
-      body = (checking ? '<p class="hint" aria-busy="true">Vérification de la diffusion de ' + checking + ' autre(s) série(s) sur TMDB…</p>' : '') + '<div class="grid">' + rows.map((e) => cardHtml(e.meta)).join('') + '</div>';
+      body = (checking ? '<p class="hint" aria-busy="true">Vérification de ' + checking + ' autre(s) fiche(s) sur TMDB (durée ou diffusion)…</p>' : '') + '<div class="grid">' + rows.map((e) => cardHtml(e.meta)).join('') + '</div>';
     }
     return tabs + '<div class="page-head"><div><h1>' + LIST_TITLES[name][0] + '</h1><p>' + LIST_TITLES[name][1] + '</p></div><p class="hint" data-list-count>' + rows.length + ' affiché(s) sur ' + total + '</p></div>' +
       '<div class="toolbar"><div class="row" role="group" aria-label="Filtrer par statut">' + chips + '</div></div>' + (total ? filtersBar : '') + body;
@@ -6186,7 +6236,7 @@ body { font-size: 15px; letter-spacing: -.003em; }
       const name = state.route.name, k = el.dataset.filter, v = el.value.trim();
       if (k === 'sort') { state.data.preferences.librarySort = v; persist(); renderView(); return; }
       const cur = listFilters();
-      const raw = { type: cur.type, status: cur.status, from: cur.from, to: cur.to, genre: cur.genre, rating: cur.rating };
+      const raw = { type: cur.type, status: cur.status, from: cur.from, to: cur.to, genre: cur.genre, rating: cur.rating, runtime: cur.runtime };
       raw[k === 'air' ? 'status' : k] = v;
       const f = C.parseSearchFilters(raw); // un genre ou un statut qui n'existe pas pour le nouveau type est retiré
       if (k === 'type') { state.data.preferences.libraryType = f.type; persist(); }

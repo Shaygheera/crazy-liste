@@ -655,7 +655,7 @@ body { font-size: 15px; letter-spacing: -.003em; }
 .licbtn .icon { width: 16px; height: 16px; }
 .dcard, .track-box, .where { border-radius: var(--radius); }
 .kicker { letter-spacing: .04em; }
-.season { border-radius: var(--radius); }
+.season { border-radius: var(--radius); overflow: visible; min-width: 0; } /* le menu de statut d'un épisode peut dépasser du cadre de la saison */
 .season-toggle { min-height: 44px; }
 .season-name .chev { width: 18px; height: 18px; }
 .panel, .insight, .filters, .agenda-item a, .film-row, .licence-panel, .saga-tile { border-radius: var(--radius); }
@@ -694,6 +694,7 @@ body { font-size: 15px; letter-spacing: -.003em; }
 .ep-status .status { padding: 0; border: 0; background: none; font-size: .84rem; }
 .ep-status .chev { width: 14px; height: 14px; margin-left: auto; color: var(--muted); }
 .ep-status[aria-expanded="true"] { border-color: var(--text); }
+.ep-menu.ep-menu-up { top: auto; bottom: calc(100% + 6px); } /* pas assez de place sous l'épisode : le menu s'ouvre vers le haut */
 .ep-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 15; display: grid; gap: 8px; min-width: 210px; padding: 8px; border-radius: var(--radius); border: 1px solid var(--border-strong); background: var(--surface); box-shadow: var(--shadow); }
 .ep-mi { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--text); font-weight: 600; font-size: .88rem; text-align: left; cursor: pointer; }
 .ep-mi:hover, .ep-mi:focus-visible { background: var(--surface-2); }
@@ -4228,6 +4229,13 @@ body { font-size: 15px; letter-spacing: -.003em; }
   }
 
   /* ===== Actions utilisateur (délégation d'événements, aucun onclick inline) ===== */
+  /* Ouvre le menu de statut vers le haut s'il dépasserait du bas de l'écran et qu'il y a la place au-dessus. */
+  function placeEpMenu(n) {
+    const menu = document.querySelector('#season-' + n + ' .ep-menu');
+    if (!menu) return;
+    const r = menu.getBoundingClientRect(), anchor = menu.parentElement.getBoundingClientRect();
+    if (r.bottom > innerHeight - 8 && anchor.top - r.height - 6 > 8) menu.classList.add('ep-menu-up');
+  }
   function seasonFromCache(key, n) { return state.cache.seasons.get(key + '#' + n) || null; }
   function setBusy(id, on) { if (on) state.ui.busy[id] = true; else delete state.ui.busy[id]; }
   async function seasonForAction(el, key, n) {
@@ -4304,7 +4312,7 @@ body { font-size: 15px; letter-spacing: -.003em; }
       state.ui.epMenuAt = { key, n };
       patchSeason(key, n);
       const first = document.querySelector('#season-' + n + ' .ep-menu [aria-checked="true"]');
-      if (first) first.focus();
+      if (first) first.focus({ preventScroll: true });
     },
     'episodes-page'(el) {
       const key = el.dataset.key, n = Number(el.dataset.season);
@@ -5736,6 +5744,7 @@ body { font-size: 15px; letter-spacing: -.003em; }
     if (!rendered(key, 'seasons')) return;
     const f = captureFocus();
     byId('season-' + n).outerHTML = seasonHtml(key, n);
+    placeEpMenu(n);
     restoreFocus(f);
   }
   function patchDetail(key) {

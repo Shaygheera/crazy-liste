@@ -153,3 +153,25 @@ describe('Menu de gauche (refonte 01c)', () => {
     await context.close();
   });
 });
+
+describe('Menu de statut d’un épisode en bas de l’écran', () => {
+  let b2;
+  before(async () => { b2 = await launch(); });
+  after(async () => { if (b2) await b2.close(); });
+  it('s’ouvre vers le haut, entier et visible, non coupé par le cadre de la saison', { timeout: 60000 }, async () => {
+    const { page, context } = await openApp(b2, { hash: '#detail/tv/201', viewport: { width: 1440, height: 800 } });
+    await page.waitForSelector('#season-1 .ep');
+    await page.evaluate(() => { const el = [...document.querySelectorAll('#season-1 [data-action="episode-menu"]')].pop(); scrollBy(0, el.getBoundingClientRect().bottom - innerHeight + 30); });
+    await page.locator('#season-1 [data-action="episode-menu"]').last().click();
+    const m = await page.locator('#season-1 .ep-menu').evaluate((e) => {
+      const r = e.getBoundingClientRect(), s = e.closest('.season').getBoundingClientRect();
+      const visible = [...e.querySelectorAll('[role="menuitemradio"]')].every((x) => { const q = x.getBoundingClientRect(); const top = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return top && x.contains(top); });
+      return { up: e.classList.contains('ep-menu-up'), inView: r.top >= 0 && r.bottom <= innerHeight, visible, clip: getComputedStyle(e.closest('.season')).overflow, below: r.bottom > s.bottom };
+    });
+    assert.equal(m.up, true);
+    assert.equal(m.inView, true);
+    assert.equal(m.visible, true, 'chaque choix du menu est cliquable');
+    assert.equal(m.clip, 'visible');
+    await context.close();
+  });
+});

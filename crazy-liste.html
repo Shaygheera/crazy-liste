@@ -300,7 +300,9 @@ a.lic:hover { border-color: var(--accent); }
 .detail-cta { display: flex; gap: 8px; flex-wrap: wrap; }
 .poster .avail { position: absolute; left: 7px; bottom: 7px; z-index: 1; }
 /* Bouton « Déjà vu » discret sur l'affiche : cible de 40 px, pastille de 28 px */
-.seen-btn { position: absolute; right: 2px; bottom: 2px; z-index: 2; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; }
+.poster:has(.seen-btn) .type-tag { top: auto; bottom: 7px; }
+.poster:has(.seen-btn):has(.type-tag) .avail { max-width: calc(100% - 76px); overflow: hidden; text-overflow: ellipsis; } /* le bouton « Vu » prend le coin haut droit (films et séries) */
+.seen-btn { position: absolute; right: 2px; top: 2px; z-index: 2; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; }
 .seen-btn .seen-dot { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: rgba(8,10,16,.62); border: 1px solid rgba(255,255,255,.28); transition: background .15s, transform .15s; }
 .seen-btn .icon { width: 16px; height: 16px; opacity: .8; }
 .seen-btn:hover .seen-dot, .seen-btn:focus-visible .seen-dot { background: rgba(8,10,16,.86); transform: scale(1.08); }
@@ -310,7 +312,7 @@ a.lic:hover { border-color: var(--accent); }
 .seen-btn.is-busy .seen-dot { animation: seen-pulse 1s ease-in-out infinite; }
 @keyframes seen-pulse { 50% { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .seen-btn .seen-dot { transition: none; } .seen-btn.is-busy .seen-dot { animation: none; opacity: .6; } }
-@media (pointer: coarse) { .seen-btn { width: 44px; height: 44px; right: 0; bottom: 0; } }
+@media (pointer: coarse) { .seen-btn { width: 44px; height: 44px; right: 0; top: 0; } }
 .avail { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 6px; font-size: .68rem; font-weight: 800; white-space: nowrap; }
 .avail:empty { display: none; }
 .avail-upcoming { background: rgba(8,10,16,.82); color: #fff; border: 1px dashed rgba(255,255,255,.45); }

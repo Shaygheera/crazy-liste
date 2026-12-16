@@ -250,3 +250,46 @@ describe('Filtre de durée des films', () => {
     await context.close();
   });
 });
+
+describe('Watchlist : un titre commencé ou vu en sort', () => {
+  let browser;
+  before(async () => { browser = await launch(); });
+  after(async () => { if (browser) await browser.close(); });
+  it('cœur : seul le passage de « à voir » à commencé, vu, terminé ou abandonné retire de la watchlist', () => {
+    assert.equal(C.leavesWatchlist('todo', 'seen'), true);
+    assert.equal(C.leavesWatchlist('todo', 'progress'), true);
+    assert.equal(C.leavesWatchlist('todo', 'dropped'), true);
+    assert.equal(C.leavesWatchlist('todo', 'todo'), false);
+    assert.equal(C.leavesWatchlist('seen', 'seen'), false, 'remis en watchlist après l’avoir vu (pour le revoir) : il y reste');
+    assert.equal(C.leavesWatchlist('progress', 'seen'), false);
+  });
+
+  it('film marqué vu : retiré de la watchlist, « Annuler » le remet ; série commencée : retirée', { timeout: 60000 }, async () => {
+    const now = Date.now();
+    const data = { schemaVersion: 1, preferences: { theme: 'dark' }, metadata: {},
+      tracking: { 'movie-101': { type: 'movie', id: 101, inLibrary: false, watchlist: true, favorite: false, trackingStatus: null, seasons: {}, addedAt: now, lastActivityAt: now },
+        'tv-201': { type: 'tv', id: 201, inLibrary: false, watchlist: true, favorite: false, trackingStatus: null, seasons: {}, addedAt: now, lastActivityAt: now } } };
+    const { page, errors, context } = await openApp(browser, { hash: '#detail/movie/101', storage: { 'crazy-liste-v1': JSON.stringify(data) } });
+    const store = () => page.evaluate(() => JSON.parse(localStorage.getItem('crazy-liste-v1')).tracking);
+    await page.waitForSelector('[data-action="movie-status"]');
+    await page.locator('[data-action="movie-status"][data-status="seen"]').click();
+    let t = (await store())['movie-101'];
+    assert.deepEqual([t.trackingStatus, t.watchlist, t.inLibrary], ['seen', false, true]);
+    assert.match(await page.locator('.toast').last().textContent(), /retiré de la watchlist/);
+    await page.locator('.toast [data-action="toast-action"]').last().click();
+    t = (await store())['movie-101'];
+    assert.deepEqual([t.trackingStatus, t.watchlist], [null, true], 'Annuler remet le film en watchlist, non vu');
+    await page.evaluate(() => { location.hash = '#detail/tv/201'; });
+    await page.waitForSelector('#season-1 .ep');
+    await page.locator('[data-action="episode-menu"][data-season="1"][data-episode="1"]').click();
+    await page.locator('.ep-menu [data-action="episode-status"][data-status="seen"]').click();
+    t = (await store())['tv-201'];
+    assert.equal(t.watchlist, false, 'série commencée : plus dans la watchlist');
+    await page.locator('.detail-actions [data-action="toggle-watchlist"]').click();
+    await page.locator('[data-action="episode-menu"][data-season="1"][data-episode="2"]').click();
+    await page.locator('.ep-menu [data-action="episode-status"][data-status="seen"]').click();
+    assert.equal((await store())['tv-201'].watchlist, true, 'remise en watchlist à la main pendant la série : elle y reste');
+    assert.deepEqual(jsErrors(errors), []);
+    await context.close();
+  });
+});

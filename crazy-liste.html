@@ -1333,6 +1333,8 @@ body { font-size: 15px; letter-spacing: -.003em; }
   function startShow(track, now) { const t = cloneTrack(track); t.intent = 'progress'; return touch(t, now); }
   function toggleFlag(track, flag, now) { const t = cloneTrack(track); t[flag] = !t[flag]; if (t[flag] && !t.addedAt) t.addedAt = now || 0; return t; }
   function dismissLegacy(track) { const t = cloneTrack(track); delete t.legacy; return t; }
+  /* Un titre quitte la watchlist quand son statut passe de « à voir » (ou vide) à commencé, vu, terminé ou abandonné. */
+  function leavesWatchlist(was, now) { return (!was || was === 'todo') && !!now && now !== 'todo'; }
   function isPersonal(t) { return !!t && (t.inLibrary === true || t.favorite === true || t.watchlist === true); }
 
   /* ---------- Sélecteurs : bibliothèque, statistiques, Reprendre ---------- */
@@ -2471,7 +2473,7 @@ body { font-size: 15px; letter-spacing: -.003em; }
     SAGAS, sagaKey, findSaga, sagaKeys, parseSagaParams, sagaParamsToQuery, sagaSections,
     availabilityOf, digitalReleased, isAvailable,
     pickTrailer, pickGallery, pickProviders, providerBase, isAiringSoon, airingSeasonInfo, announcedSeason, ANNOUNCE_SPLIT_DAYS, NEEDS_DETAIL_STATUSES, RUNTIME_OPTIONS, runtimeOk, genresFor, genreIdFor, addDays, minVotesFor, parseSearchFilters, filtersToParams, hasRefinement, sameFilters, discoverRequests, matchesFilters, sortResults, mergeResults,
-    SCHEMA_VERSION, STATUSES, STATUS_LABELS, TYPE_LABELS, isStatus, isObj, num, str, validTime, isIntKey,
+    SCHEMA_VERSION, leavesWatchlist, STATUSES, STATUS_LABELS, TYPE_LABELS, isStatus, isObj, num, str, validTime, isIntKey,
     itemKey, parseKey, escapeHtml, yearOf, imgPath, formatDate, ratingTier, formatRating, productionLabel, episodeLabel,
     normalizeSummary, normalizeDetail, normalizeSeason, isAnime, filterUpcoming,
     placeholderMeta, metaFromSummary, metaFromDetail, mergeSeasonSummaries, withSeasonEpisodes,
@@ -3399,10 +3401,14 @@ body { font-size: 15px; letter-spacing: -.003em; }
     const before = { track: getTrack(key), meta: state.data.metadata[key] || null };
     let next;
     try { next = change(before.track || C.emptyTrack(pk.type, pk.id)); } catch (err) { console.error(err); toast('Action impossible : ' + err.message, 'error'); return false; }
+    let leftWatchlist = false;
     if (C.isPersonal(next)) {                                     // 1. état
       const meta = buildMeta(key, before.meta);
       const was = before.track ? C.computeItemState(pk.type, before.meta || meta, before.track).status : 'todo';
-      state.data.tracking[key] = C.stampSeen(next, was, C.computeItemState(pk.type, meta, next).status, Date.now());
+      const now = C.computeItemState(pk.type, meta, next).status;
+      // Commencé, vu, terminé ou abandonné : le titre quitte la watchlist (« à voir plus tard »). Annulable.
+      if (next.watchlist && before.track && before.track.watchlist && C.leavesWatchlist(was, now)) { next = Object.assign(C.cloneTrack(next), { watchlist: false }); leftWatchlist = true; }
+      state.data.tracking[key] = C.stampSeen(next, was, now, Date.now());
       state.data.metadata[key] = meta;
     } else {
       delete state.data.tracking[key];
@@ -3410,7 +3416,8 @@ body { font-size: 15px; letter-spacing: -.003em; }
     }
     refreshItem(key);                                             // 2-3. agrégats + interface
     persist();                                                    // 4. sauvegarde
-    if (o.undo) toast(o.undo, 'info', { label: 'Annuler', run: () => restore(key, before) });
+    const undo = leftWatchlist ? (o.undo ? o.undo + ' ' : '') + '« ' + itemTitle(key) + ' » retiré de la watchlist.' : o.undo;
+    if (undo) toast(undo, 'info', { label: 'Annuler', run: () => restore(key, before) });
     return true;
   }
   function restore(key, before) {

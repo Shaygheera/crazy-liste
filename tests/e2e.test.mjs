@@ -26,13 +26,13 @@ const go = async (page, hash, h1) => {
 const resumeKeys = (page, list) => page.$$eval(`#${list} .resume-row`, (els) => els.map((e) => e.dataset.resumeKey));
 
 describe('Accueil TMDB', () => {
-  it('démarre sans erreur, toutes les sections, deux boutons par carte, aucun id dupliqué', T, async () => {
+  it('démarre sans erreur, toutes les sections, bouton « vu » discret et deux boutons par carte, aucun id dupliqué', T, async () => {
     const { page, errors, context } = await openApp(browser);
     for (const id of ['trending', 'popular-movies', 'popular-tv', 'anime', 'top-movies', 'upcoming']) await page.waitForSelector(`#rail-${id} .card`);
     assert.equal(await page.locator('#rail-trending .card').count(), 5, 'la « personne » des tendances est exclue');
     const buttons = await page.$$eval('.card', (cards) => cards.map((c) => [...c.querySelectorAll('button')].map((b) => b.textContent.trim())));
     assert.ok(buttons.length > 20);
-    for (const b of buttons) assert.deepEqual(b, ['Favori', 'Watchlist']);
+    for (const b of buttons) assert.deepEqual(b, ['', 'Favori', 'Watchlist'], 'bouton « vu » (icône seule) puis Favori et Watchlist');
     assert.equal(await page.locator('button, a').filter({ hasText: /^\s*Ouvrir\s*$/ }).count(), 0, 'aucun bouton « Ouvrir »');
     assert.deepEqual(await duplicateIds(page), []);
     assert.equal(await text(page, 'h1'), 'Crazy Liste');
@@ -40,11 +40,10 @@ describe('Accueil TMDB', () => {
     await context.close();
   });
 
-  it('Favori / Watchlist depuis l’accueil : immédiat, partout, sans navigation ni requête TMDB', T, async () => {
+  it('Favori / Watchlist depuis l’accueil : immédiat, partout, sans navigation ; un favori « À voir » est marqué vu', T, async () => {
     const { page, errors, mock, context } = await openApp(browser);
     await page.waitForSelector('#rail-popular-tv .card');
     await page.waitForSelector('#rail-trending .card');
-    const requests = mock.state.requests.length;
     const favTrending = page.locator('#rail-trending [data-item-key="tv-201"] [data-action="toggle-favorite"]');
     await favTrending.click();
     assert.equal(await favTrending.textContent(), 'En favori');
@@ -55,6 +54,9 @@ describe('Accueil TMDB', () => {
     assert.equal(await page.locator('h1').first().textContent(), 'Crazy Liste', 'la carte ne s’est pas ouverte');
     assert.equal(await text(page, '[data-count="favorites"]'), '1');
     assert.equal(await text(page, '[data-stat="fav"] strong'), '1');
+    await page.waitForSelector('#rail-trending [data-item-key="tv-201"] .seen-btn[aria-pressed="true"]');
+    assert.equal(await text(page, '#rail-trending [data-item-key="tv-201"] .status'), 'Vu', 'série mise en favori : tous les épisodes sortis marqués vus');
+    const requests = mock.state.requests.length;
     const watch = page.locator('#rail-popular-movies [data-item-key="movie-103"] [data-action="toggle-watchlist"]');
     await watch.click();
     assert.equal(await watch.textContent(), 'En watchlist');
@@ -62,11 +64,10 @@ describe('Accueil TMDB', () => {
     assert.equal(mock.state.requests.length, requests, 'aucune requête TMDB pour actualiser un bouton');
     const data = await store(page);
     assert.deepEqual([data.tracking['tv-201'].favorite, data.tracking['movie-103'].watchlist], [true, true]);
-    assert.equal(data.tracking['tv-201'].lastActivityAt, 0, 'un favori ne change pas la date d’activité');
-    assert.equal(await page.locator('#resume-panel-list .resume-row').count(), 0, 'un favori ne fait pas remonter dans Reprendre');
+    assert.equal(await page.locator('#resume-panel-list .resume-row').count(), 0, 'série vue en entier : pas dans Reprendre');
     await favOther.click();
     assert.equal(await favTrending.textContent(), 'Favori');
-    await page.locator('.toast [data-action="toast-action"]').click();
+    await page.locator('.toast [data-action="toast-action"]').last().click();
     assert.equal(await favTrending.textContent(), 'En favori', 'annulation du retrait');
     assert.equal(Object.keys((await store(page)).tracking).length, 2, 'l’affichage de l’accueil n’ajoute rien à la bibliothèque');
     assert.deepEqual(errors, []);

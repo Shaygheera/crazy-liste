@@ -299,6 +299,18 @@ a.lic:hover { border-color: var(--accent); }
 .detail-overview { margin: 0; color: var(--text-2); max-width: 75ch; }
 .detail-cta { display: flex; gap: 8px; flex-wrap: wrap; }
 .poster .avail { position: absolute; left: 7px; bottom: 7px; z-index: 1; }
+/* Bouton « Déjà vu » discret sur l'affiche : cible de 40 px, pastille de 28 px */
+.seen-btn { position: absolute; right: 2px; bottom: 2px; z-index: 2; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; }
+.seen-btn .seen-dot { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: rgba(8,10,16,.62); border: 1px solid rgba(255,255,255,.28); transition: background .15s, transform .15s; }
+.seen-btn .icon { width: 16px; height: 16px; opacity: .8; }
+.seen-btn:hover .seen-dot, .seen-btn:focus-visible .seen-dot { background: rgba(8,10,16,.86); transform: scale(1.08); }
+.seen-btn:hover .icon { opacity: 1; }
+.seen-btn[aria-pressed="true"] .seen-dot { background: var(--seen); border-color: var(--seen); color: var(--seen-ink); }
+.seen-btn[aria-pressed="true"] .icon { opacity: 1; stroke-width: 2.6; }
+.seen-btn.is-busy .seen-dot { animation: seen-pulse 1s ease-in-out infinite; }
+@keyframes seen-pulse { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .seen-btn .seen-dot { transition: none; } .seen-btn.is-busy .seen-dot { animation: none; opacity: .6; } }
+@media (pointer: coarse) { .seen-btn { width: 44px; height: 44px; right: 0; bottom: 0; } }
 .avail { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 6px; font-size: .68rem; font-weight: 800; white-space: nowrap; }
 .avail:empty { display: none; }
 .avail-upcoming { background: rgba(8,10,16,.82); color: #fff; border: 1px dashed rgba(255,255,255,.45); }
@@ -4167,6 +4179,35 @@ body { font-size: 15px; letter-spacing: -.003em; }
     else Object.keys(state.data.tracking).forEach(patchItemUI);
   }
   /* Charge toutes les saisons régulières (4 en parallèle) ; renvoie les listes d'épisodes et les échecs. */
+  /* Fiche TMDB d'un contenu (pour les saisons d'une série marquée vue depuis une affiche). */
+  async function ensureDetails(key) {
+    if (state.cache.details.has(key)) return state.cache.details.get(key);
+    const pk = C.parseKey(key);
+    const d = C.normalizeDetail(await tmdb('/' + pk.type + '/' + pk.id, DETAIL_PARAMS), pk.type);
+    if (!d) throw new TmdbError('invalid');
+    state.cache.details.set(key, d);
+    rememberSummary(d);
+    return d;
+  }
+  /* Série ou anime : tous les épisodes sortis marqués « Vu » (saisons chargées depuis TMDB). */
+  async function markShowWatched(key, why) {
+    if (state.ui.busy['seen:' + key]) return;
+    setBusy('seen:' + key, true);
+    patchItemUI(key);
+    try {
+      await ensureDetails(key);
+      const { map, failed } = await loadRegularSeasons(key, noop);
+      const count = Object.values(map).reduce((n, a) => n + a.length, 0);
+      if (!count) { toast('« ' + itemTitle(key) + ' » : aucun épisode disponible, rien n’a été marqué « Vu ».', 'error'); return; }
+      commit(key, (t) => C.markShowSeen(t, map, activityStamp()), { undo: '« ' + itemTitle(key) + ' »' + why + ' : ' + count + ' épisode(s) marqué(s) « Vu ».' });
+      if (failed.length) toast('Saison(s) ' + failed.join(', ') + ' impossible(s) à charger : elles n’ont pas été modifiées.', 'error', null, 9000);
+    } catch (err) {
+      toast('« ' + itemTitle(key) + ' » : impossible de charger les épisodes (' + err.message + '). Rien n’a été marqué « Vu ».', 'error');
+    } finally {
+      setBusy('seen:' + key, false);
+      patchItemUI(key);
+    }
+  }
   async function loadRegularSeasons(key, onProgress) {
     const d = state.cache.details.get(key);
     const regular = d.seasonSummaries.filter((s) => s.number > 0);
@@ -4215,9 +4256,28 @@ body { font-size: 15px; letter-spacing: -.003em; }
   }
   const actions = {
     'toggle-favorite'(el) {
-      const key = el.dataset.key;
+      const key = el.dataset.key, type = C.parseKey(key).type;
       const wasOn = !!(getTrack(key) && getTrack(key).favorite);
+      // Un film ou une série mis en favori, encore « À voir », est marqué « Vu » (on aime ce qu'on a vu). Annulable.
+      const autoSeen = !wasOn && type !== 'game' && itemState(key).status === 'todo';
+      if (autoSeen && type === 'movie') {
+        commit(key, (t) => C.setMovieStatus(C.toggleFlag(t, 'favorite', Date.now()), 'seen', activityStamp()), { undo: '« ' + itemTitle(key) + ' » ajouté aux favoris et marqué « Vu ».' });
+        return;
+      }
       commit(key, (t) => C.toggleFlag(t, 'favorite', Date.now()), wasOn ? { undo: '« ' + itemTitle(key) + ' » retiré des favoris.' } : null);
+      if (autoSeen) markShowWatched(key, ' (favori)');
+    },
+    'card-seen'(el) {
+      const key = el.dataset.key, type = C.parseKey(key).type;
+      if (state.ui.busy['seen:' + key]) return;
+      if (itemState(key).status === 'seen') {
+        const undo = { undo: '« ' + itemTitle(key) + ' » n’est plus marqué « Vu ».' };
+        if (type === 'movie') commit(key, (t) => Object.assign(C.cloneTrack(t), { trackingStatus: null, inLibrary: !!(t.favorite || t.watchlist) }), undo);
+        else commit(key, (t) => Object.assign(C.resetShow(t, activityStamp()), { inLibrary: !!(t.favorite || t.watchlist) }), undo);
+        return;
+      }
+      if (type === 'movie') commit(key, (t) => C.setMovieStatus(t, 'seen', activityStamp()), { undo: '« ' + itemTitle(key) + ' » marqué « Vu ».' });
+      else markShowWatched(key, '');
     },
     'toggle-watchlist'(el) {
       const key = el.dataset.key;
@@ -4609,10 +4669,14 @@ body { font-size: 15px; letter-spacing: -.003em; }
     const st = availability(item);
     return availHtml(st, item.key, item.date || '');
   }
+  function seenButton(key) {
+    const on = itemState(key).status === 'seen', title = itemTitle(key);
+    return '<button type="button" class="seen-btn' + (state.ui.busy['seen:' + key] ? ' is-busy' : '') + '" data-action="card-seen" data-key="' + key + '" aria-pressed="' + on + '" aria-label="' + esc((on ? 'Vu : retirer « Vu » pour ' : 'Marquer comme vu : ') + title) + '" title="' + (on ? 'Déjà vu (cliquer pour annuler)' : 'Marquer comme déjà vu') + '"><span class="seen-dot">' + ICON_CHECK + '</span></button>';
+  }
   function cardHtml(item) {
     const key = item.key;
     return '<article class="card" data-item-key="' + key + '">' +
-      '<div class="poster">' + posterHtml(item, 'w342') + ratingHtml(item.voteAverage) + (C.isAnime(item) ? '<span class="type-tag">Anime</span>' : '') + cardAvail(item) + '</div>' +
+      '<div class="poster">' + posterHtml(item, 'w342') + ratingHtml(item.voteAverage) + (C.isAnime(item) ? '<span class="type-tag">Anime</span>' : '') + cardAvail(item) + seenButton(key) + '</div>' +
       '<div class="card-body">' +
         '<h3 class="card-title"><a class="card-link" href="' + C.detailHash(item.type, item.id) + '">' + esc(item.title) + '</a></h3>' +
         '<div class="card-meta"><span>' + esc(item.year || 'Date inconnue') + '</span><span aria-hidden="true">·</span><span>' + TYPE_LABELS[item.type] + '</span>' +
@@ -5647,6 +5711,7 @@ body { font-size: 15px; letter-spacing: -.003em; }
     const st = itemState(key).status;
     const t = getTrack(key);
     document.querySelectorAll('[data-status-for="' + key + '"]').forEach((el) => { el.className = 'status status-' + st; el.textContent = statusLabel(st, key); });
+    document.querySelectorAll('[data-action="card-seen"][data-key="' + key + '"]').forEach((b) => { b.outerHTML = seenButton(key); });
     for (const kind of ['favorite', 'watchlist']) {
       const on = !!(t && t[kind]);
       document.querySelectorAll('[data-action="toggle-' + kind + '"][data-key="' + key + '"]').forEach((b) => { b.setAttribute('aria-pressed', String(on)); b.innerHTML = toggleLabel(kind, on); });

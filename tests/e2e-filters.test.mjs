@@ -293,3 +293,30 @@ describe('Watchlist : un titre commencé ou vu en sort', () => {
     await context.close();
   });
 });
+
+describe('Bouton « Vu » sur l’affiche et favori marqué vu', () => {
+  let browser;
+  before(async () => { browser = await launch(); });
+  after(async () => { if (browser) await browser.close(); });
+  it('film : ✓ marque vu sans ouvrir la fiche, re-clic retire ; favori d’un film à voir = vu ; un film déjà en cours garde son statut', T, async () => {
+    const { page, errors, context } = await openApp(browser, { hash: '#home' });
+    const store = () => page.evaluate(() => JSON.parse(localStorage.getItem('crazy-liste-v1') || '{"tracking":{}}').tracking);
+    await page.waitForSelector('#rail-popular-movies [data-item-key="movie-103"] .seen-btn');
+    const seen = page.locator('#rail-popular-movies [data-item-key="movie-103"] .seen-btn');
+    assert.equal(await seen.getAttribute('aria-pressed'), 'false');
+    await seen.click();
+    assert.equal(await page.evaluate(() => location.hash), '#home', 'la fiche ne s’ouvre pas');
+    assert.equal(await page.locator('#rail-popular-movies [data-item-key="movie-103"] .seen-btn').getAttribute('aria-pressed'), 'true');
+    assert.equal((await store())['movie-103'].trackingStatus, 'seen');
+    await page.locator('#rail-popular-movies [data-item-key="movie-103"] .seen-btn').click();
+    assert.equal((await store())['movie-103'], undefined, 'retirer « Vu » d’un film sans favori ni watchlist le sort de la liste');
+    await page.locator('#rail-popular-movies [data-item-key="movie-102"] [data-action="toggle-favorite"]').first().click();
+    let t = (await store())['movie-102'];
+    assert.deepEqual([t.favorite, t.trackingStatus], [true, 'seen'], 'favori = vu');
+    await page.locator('.toast [data-action="toast-action"]').last().click();
+    assert.equal((await store())['movie-102'], undefined, 'Annuler retire le favori et le « Vu »');
+    assert.deepEqual(jsErrors(errors), []);
+    assert.deepEqual(await duplicateIds(page), []);
+    await context.close();
+  });
+});
